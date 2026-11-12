@@ -10,6 +10,7 @@ import ChartModule    from './ChartModule.vue'
 import TourDatesModule from './TourDatesModule.vue'
 import UntangleModule  from './UntangleModule.vue'
 import ChartHeroModule from './ChartHeroModule.vue'
+import AssessmentModule from './AssessmentModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -17,4 +18,5 @@ export const proModuleRegistry = {
   tourDates: TourDatesModule,
   untangle:  UntangleModule,
   chartHero: ChartHeroModule,
+  assessment: AssessmentModule,
 }

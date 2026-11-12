@@ -4,7 +4,7 @@ Premium modules and nav styles for [Lodestar](https://github.com/richtestani/lod
 Kept out of the base repo so every client site starts lean by default —
 this only exists in a project once you install it there.
 
-**v0.9.0 · requires lodestar >= 0.2.0** (section motion needs the newer SectionRenderer hook) — see `CHANGELOG.md` for release notes.
+**v0.10.0 · requires lodestar >= 0.2.0** (section motion needs the newer SectionRenderer hook) — see `CHANGELOG.md` for release notes.
 
 ## What's in here
 
@@ -29,6 +29,10 @@ this only exists in a project once you install it there.
   trend line draws across them, stage labels line up under the bars.
   Gradient background, optional photo, grid texture and orbit rings.
   See below.
+- **`assessment` module** (`modules/pro/AssessmentModule.vue`) — a
+  multi-step questionnaire, one question per screen, scored in the
+  browser into an overall maturity level plus a bar and takeaway per
+  area. Optional lead capture via Formspree. No backend. See below.
 - **Section motion** (`components/pro/SectionMotion.vue`) — every
   top-level page section reveals as it scrolls into view, with optional
   item stagger and full-screen-height sections. Applies to all modules
@@ -275,6 +279,60 @@ loads.
   the page paints, with no JS and no flash of hidden content. The
   prerendered HTML holds the finished chart; reduced-motion visitors see
   it finished.
+
+## Assessment module
+
+A self-assessment or quiz: an intro card, one question per screen with a
+progress bar, then a results page. Everything is scored in the browser.
+
+```js
+{ module: 'assessment', props: {
+    eyebrow: 'Free assessment',
+    title:   'How well is your technology serving the business?',
+    intro:   'Twenty questions, about five minutes.',
+    categories: [
+      { name: 'Technology Strategy',
+        insights: [ 'No shared roadmap…', 'A roadmap exists but…', 'Documented and reviewed…', 'Strategy and planning move together…' ],
+        questions: [
+          { q: 'How effective is your technology operating model at delivering against business needs?',
+            options: [ 'Roles and decisions are unclear', 'Delivery often depends on individual heroics',
+                       'Accountability and delivery processes are documented', 'Operating model adapts predictably to changing priorities' ] },
+          // …
+        ] },
+      // …more areas
+    ],
+    levels: [
+      { min: 0,  label: 'Ad hoc',    text: 'Technology decisions are mostly reactive…' },
+      { min: 30, label: 'Emerging',  text: '…' },
+      { min: 55, label: 'Defined',   text: '…' },
+      { min: 80, label: 'Optimized', text: '…' },
+    ],
+    capture: { enabled: true },                    // optional, see below
+    cta: { label: 'Talk through your results', to: '/contact' },
+}}
+```
+
+- **Scoring:** options score 1, 2, 3… in order, so list them worst first.
+  For anything else give `{ label, score }`. Each area and the overall
+  result become a 0–100 score; a level's `min` is on that scale.
+- **`insights`** per area: one line per level, in the same order as
+  `levels` (or an object keyed by level label).
+- **Lead capture** posts the contact details, scores and every answer to
+  the contact form's Formspree endpoint (`site.contact.formspree`, or
+  `capture.endpoint`). By default it's an optional "send us your results"
+  card under the score. `capture.gate: true` asks before showing results
+  instead. If no endpoint is set, a gate is skipped so nobody gets stuck.
+  Also: `fields` (default `['name', 'email', 'company']`; `phone`, `role`
+  or `{ name, label, type, required }`), `title`, `text`, `submitLabel`,
+  `thanks`.
+- **Saved progress:** answers are kept in the visitor's browser per page
+  (`storageKey` to override), so a refresh or a later visit continues.
+  Changing the number of questions resets saved answers.
+- Next stays clickable; without an answer it says so instead of looking
+  disabled. Keyboard and screen readers move to each new question.
+- Also: `accent`, `onSurface`, `helpText`, `startLabel`, `resultsLabel`.
+  No `categories` → demo questions (`modules/pro/assessmentDemo.js`).
+- Give it its own page (e.g. `/assessment`) and point a hero CTA at it.
 
 ## Tour dates module
 

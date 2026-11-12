@@ -12,6 +12,18 @@ will silently do nothing.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-11-11
+
+### Added
+- **`assessment` module** (`modules/pro/AssessmentModule.vue`) — a
+  multi-step questionnaire with an intro card, one question per screen,
+  one progress count and a results page scored in the browser: overall
+  maturity level with an animated ring, plus a bar, level and takeaway per
+  area. Optional lead capture to the contact form's Formspree endpoint,
+  after results (default) or as a gate before them. Progress is saved in
+  the browser. Demo questions when none are configured
+  (`modules/pro/assessmentDemo.js`). No backend.
+
 ## [0.9.0] — 2026-11-11
 
 ### Added
