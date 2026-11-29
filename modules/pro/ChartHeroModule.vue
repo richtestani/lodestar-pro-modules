@@ -83,6 +83,9 @@
         </figure>
       </div>
     </div>
+
+    <!-- `after` slot (see SectionRenderer): pinned to the bottom of the hero, inside its background -->
+    <div v-if="$slots.after" class="chero-after"><slot name="after" /></div>
   </section>
 </template>
 
@@ -122,6 +125,10 @@
 // ============================================================
 import { computed, useId } from 'vue'
 import { asset } from '@/composables/useAssets.js'
+
+// Renders a section's `after` modules inside the hero (e.g. a strip of
+// pillars along the bottom) instead of below it — see SectionRenderer.
+defineOptions({ lodestarSlots: ['after'] })
 
 const props = defineProps({
   eyebrow: String,
@@ -200,7 +207,7 @@ const summary = computed(() => {
   --label-color: var(--chero-accent);
 
   position: relative; overflow: hidden; isolation: isolate;
-  min-height: min(92vh, 980px); display: flex; align-items: center;
+  min-height: min(92vh, 980px); display: flex; flex-direction: column; justify-content: center;
   background: linear-gradient(115deg, var(--chero-from) 0%, var(--chero-from) 35%, var(--chero-to) 100%);
   color: var(--text);
 }
@@ -231,13 +238,17 @@ const summary = computed(() => {
 /* ── layout ── a little wider than the theme's --maxw: a split hero needs the room */
 .chero .container { max-width: max(var(--maxw), 1320px); }
 .chero-inner {
-  width: 100%;
+  width: 100%; flex: 1 0 auto; align-content: center;
   display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center; gap: clamp(2.5rem, 6vw, 5.5rem);
   padding-block: clamp(4.5rem, 10vw, 8rem);
   padding-top: calc(var(--nav-height) + clamp(2.5rem, 7vw, 5rem)); /* the nav floats over the hero */
 }
 .no-card .chero-inner { grid-template-columns: minmax(0, 1fr); }
+
+/* ── after slot ── full-width row along the bottom; its content lines up with the hero's wider container */
+.chero-after { width: 100%; }
+.chero-after :deep(.container) { max-width: max(var(--maxw), 1320px); }
 .no-card .chero-copy { max-width: 820px; }
 
 /* ── copy ── */
