@@ -4,7 +4,7 @@ Premium modules and nav styles for [Lodestar](https://github.com/richtestani/lod
 Kept out of the base repo so every client site starts lean by default —
 this only exists in a project once you install it there.
 
-**v0.10.0 · requires lodestar >= 0.2.0** (section motion needs the newer SectionRenderer hook) — see `CHANGELOG.md` for release notes.
+**v0.11.0 · requires lodestar >= 0.2.0** (section motion needs the newer SectionRenderer hook) — see `CHANGELOG.md` for release notes.
 
 ## What's in here
 
@@ -33,6 +33,11 @@ this only exists in a project once you install it there.
   multi-step questionnaire, one question per screen, scored in the
   browser into an overall maturity level plus a bar and takeaway per
   area. Optional lead capture via Formspree. No backend. See below.
+- **`podcast` module** (`modules/pro/PodcastModule.vue`) — a podcast's
+  show header, featured latest episode and episode list from its RSS
+  feed, with play buttons, show notes, search, a season filter and
+  `PodcastSeries` structured data. Episodes are saved at build time by
+  `podcast/sync.mjs`, so they're in the prerendered HTML. See below.
 - **Section motion** (`components/pro/SectionMotion.vue`) — every
   top-level page section reveals as it scrolls into view, with optional
   item stagger and full-screen-height sections. Applies to all modules
@@ -333,6 +338,129 @@ progress bar, then a results page. Everything is scored in the browser.
 - Also: `accent`, `onSurface`, `helpText`, `startLabel`, `resultsLabel`.
   No `categories` → demo questions (`modules/pro/assessmentDemo.js`).
 - Give it its own page (e.g. `/assessment`) and point a hero CTA at it.
+
+## Podcast module
+
+A podcast page from the show's RSS feed: artwork, host and "Listen on"
+links, an optional featured latest episode, and episode rows with a
+Play button, date, length and expandable show notes. Search and a
+season filter appear once there's more than a page of episodes.
+
+Set the feed once as a sitewide default, so a full page and a home-page
+strip share it:
+
+```js
+// config/modules/podcast.js   (+ import it into moduleDefaults in config/index.js)
+export default {
+  feed: 'https://feeds.buzzsprout.com/123456.rss',   // the RSS URL from the podcast host
+  subscribe: [                                         // labels are worked out from the URL
+    { url: 'https://podcasts.apple.com/us/podcast/…' },
+    { url: 'https://open.spotify.com/show/…' },
+    { label: 'Our YouTube', url: 'https://youtube.com/@…' },
+  ],
+}
+```
+
+```js
+// a podcast page — show header, latest episode featured, the rest below
+{ slug: 'podcast', name: 'Podcast', view: 'rows', rows: [
+  { flush: true, modules: [ { module: 'podcast', props: { layout: 'latest', limit: 0 } } ] },
+]}
+
+// a compact strip on the home page
+{ module: 'podcast', props: {
+    title: 'New on the podcast', layout: 'compact', surface: true,
+    moreLink: { label: 'All episodes', to: '/podcast' } } }
+```
+
+### Getting the episodes: `sync.mjs`
+
+The module doesn't read the feed in the browser. Most podcast hosts
+block that (CORS), and a list that fills in after load is invisible to
+search engines. Instead, a small script reads the feed in Node and saves
+a snapshot the module renders from:
+
+```
+node src/modules/pro/podcast/sync.mjs
+```
+
+It finds every feed the config uses and writes
+`src/content/podcasts/<feed>.json` (episodes and show details) plus
+`src/assets/images/podcast-<feed>.jpg` (the show artwork, kept local so
+it's resized to WebP like any other photo instead of loading the host's
+3000px original). Commit both. If the host is down, the last snapshot is
+kept, so a failed fetch never empties the page (`--strict` makes it exit
+1 instead). `--feed <url>` syncs one feed by hand.
+
+To pick up new episodes on every build, add it as a prebuild step once
+per project:
+
+```
+npm pkg set scripts.podcast="node src/modules/pro/podcast/sync.mjs" scripts.prebuild="npm run podcast"
+```
+
+New episodes then appear on the next build/deploy. In `npm run dev`, a
+feed with no snapshot yet shows a red notice; run the sync, then restart
+dev so the new files are picked up.
+
+**Show notes** are the host's HTML cut down to paragraphs, links, bold,
+italics, lists and quotes. Scripts, iframes, images, styles and every
+attribute except a link's `href` are removed, and links open in a new
+tab with `rel="noopener nofollow"`.
+
+### Props
+
+**Layouts:** `layout: 'list'` (default; show header and every episode,
+`pageSize` at a time with a "More episodes" button), `'latest'` (the
+newest full episode as a big card, `limit` more below; `limit: 0` for
+all), `'compact'` (titles and Play buttons only, `limit` 3, no header).
+
+**Content:** `feed`, `subscribe`, `rssLink` (adds the feed as an "RSS"
+link, default on), `show` (override any of `title`, `author`,
+`description`, `image`, `link`), `season` (only that season),
+`order` (`'newest'` | `'oldest'`; default newest first, or oldest first
+for feeds marked serial), `maxEpisodes` (how many the sync keeps,
+default 100).
+
+**Display:** `showInfo` (the show header; on for list and latest),
+`thumbs` (artwork on each row), `notes` (show notes, default on),
+`download` (a download link per episode), `search` (default: on when
+there's more than one page), `pageSize` (10), `moreLink`, `surface`,
+`eyebrow` / `title` / `intro`, `locale` (`'en-US'`).
+
+**Text:** `kicker`, `byLabel`, `subscribeLabel`, `latestLabel`,
+`moreHeading`, `playLabel`, `pauseLabel`, `notesLabel`, `downloadLabel`,
+`moreLabel`, `searchLabel`, `seasonLabel`, `allSeasonsLabel`,
+`emptyText`, `noMatchText`, `typeLabels` (`{ trailer, bonus }` badges).
+
+**Playback:** rows carry no `<audio>` until Play is pressed, so nothing
+downloads up front and a 100-episode page stays light. One player plays
+at a time across the site, shared with the base media players.
+
+**Live refresh (optional):** `live: true` also reads the feed in the
+visitor's browser after load and swaps in any newer episodes. It only
+works if the host allows it, or through your own proxy:
+`proxy: 'https://your-proxy.example/?url={url}'`. If it fails, the
+snapshot stays. It never runs during prerendering, so the static HTML
+always matches the snapshot.
+
+**Without a feed:** list episodes by hand, with audio in
+`src/assets/media/` or full URLs:
+
+```js
+{ module: 'podcast', props: {
+    show: { title: 'Back Porch Sessions', author: 'Elle Sera', image: 'porch.jpg' },
+    episodes: [
+      { title: 'Episode 1: Where the songs come from', date: '2026-11-20',
+        audio: 'ep1.mp3', duration: '42:10', episode: 1,
+        notes: 'Plain text or simple HTML. Links like https://ellesera.com work.' },
+    ] } }
+```
+
+**Structured data:** a `PodcastSeries` plus a `PodcastEpisode` for each
+of the newest 50 episodes, on for list and latest, off for compact so a
+home strip doesn't repeat the podcast page (`schema` to override).
+Image and audio URLs are made absolute with `VITE_SITE_URL`.
 
 ## Tour dates module
 

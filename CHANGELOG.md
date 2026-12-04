@@ -12,6 +12,26 @@ will silently do nothing.
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-04
+
+### Added
+- **`podcast` module** (`modules/pro/PodcastModule.vue`) — a podcast
+  show page from its RSS feed: show header with artwork, host and
+  "Listen on" links (labels from the URL, plus the RSS feed), episode
+  rows with Play buttons, date, length, season/episode numbers,
+  trailer/bonus badges and expandable show notes. Layouts `list` (paged,
+  with search and a season filter), `latest` (featured newest episode)
+  and `compact` (home-page strip). `PodcastSeries` / `PodcastEpisode`
+  structured data. Hand-written `episodes` work without a feed.
+- **`podcast/sync.mjs`** — reads every feed the config uses in Node and
+  saves a snapshot to `src/content/podcasts/` plus the show artwork to
+  `src/assets/images/`, so episodes are in the prerendered HTML and
+  artwork gets resized. Keeps the last snapshot if a host is down.
+  Meant to run as a `prebuild` step (see README).
+- **`podcast/feed.js`** — a dependency-free RSS reader shared by the sync
+  script and the module's optional `live` refresh, with a show-notes
+  sanitizer (safe tags only, http/https/mailto links only).
+
 ## [0.10.0] — 2026-11-11
 
 ### Added
