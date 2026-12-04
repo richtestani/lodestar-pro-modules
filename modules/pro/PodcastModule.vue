@@ -43,7 +43,7 @@
               <span class="pod-icon" aria-hidden="true">{{ isPlaying(featured) ? '❚❚' : '▶' }}</span>
               {{ isPlaying(featured) ? pauseLabel : playLabel }}<span class="sr-only">: {{ featured.title }}</span>
             </button>
-            <a v-if="download" :href="featured.audioUrl" class="pod-link" download>{{ downloadLabel }}</a>
+            <a v-if="download" :href="featured.audioUrl" class="pod-link" target="_blank" rel="noopener" download>{{ downloadLabel }}</a>
           </div>
           <audio v-if="active === featured.key" :ref="setAudio" class="pod-audio" controls preload="auto" data-lodestar-player
                  :src="featured.audioUrl" :aria-label="featured.title" @play="playing = true" @pause="playing = false" @ended="playing = false" />
@@ -96,7 +96,7 @@
               <summary>{{ notesLabel }}</summary>
               <div class="pod-notes-body" v-html="ep.notes" />
             </details>
-            <a v-if="download" :href="ep.audioUrl" class="pod-link" download>{{ downloadLabel }}</a>
+            <a v-if="download" :href="ep.audioUrl" class="pod-link" target="_blank" rel="noopener" download>{{ downloadLabel }}</a>
           </div>
         </li>
       </ol>
@@ -142,6 +142,7 @@ const props = defineProps({
 
   feed:     { type: String, default: '' },          // the podcast's RSS URL
   episodes: { type: Array, default: () => [] },     // by hand, instead of (or on top of) a feed
+  audioBase: { type: String, default: '' },         // hand-listed audio elsewhere: 'https://bucket.s3.amazonaws.com/podcast/'
   show:     { type: Object, default: () => ({}) },  // override title / author / description / image / link
 
   layout:   { type: String, default: 'list' },      // 'list' | 'latest' | 'compact'
@@ -231,6 +232,14 @@ const fmtDate = (iso) => {
 }
 const TYPE_LABELS = { trailer: 'Trailer', bonus: 'Bonus' }
 
+// 'ep1.mp3' + audioBase → a full URL on S3, a CDN, the old server…
+// Full URLs and '/paths' are left alone; with no audioBase, bare
+// filenames resolve against src/assets/media/ as usual.
+function withBase(ref) {
+  if (!ref || !props.audioBase || /^(https?:)?\/\//.test(ref) || ref.startsWith('/')) return ref
+  return props.audioBase.replace(/\/+$/, '') + '/' + String(ref).split('/').map(encodeURIComponent).join('/')
+}
+
 // hand-written episodes → the same shape the feed parser produces
 function fromConfig(e, i) {
   if (!e?.audio && !e?.src) {
@@ -240,7 +249,7 @@ function fromConfig(e, i) {
   const raw = e.notes || e.description || ''
   return {
     id: e.id || e.audio || e.src, title: e.title || 'Untitled episode', date: e.date || '',
-    audio: { url: e.audio || e.src, type: e.type || '' },
+    audio: { url: withBase(e.audio || e.src), type: e.type || '' },
     duration: parseDuration(e.duration), season: e.season ?? null, episode: e.episode ?? null,
     episodeType: e.episodeType || 'full', image: e.image || '', link: e.link || '',
     summary: e.summary || clip(plainText(raw), 240), notes: sanitizeHtml(raw),

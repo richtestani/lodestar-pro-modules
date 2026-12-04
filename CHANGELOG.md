@@ -23,6 +23,8 @@ will silently do nothing.
   with search and a season filter), `latest` (featured newest episode)
   and `compact` (home-page strip). `PodcastSeries` / `PodcastEpisode`
   structured data. Hand-written `episodes` work without a feed.
+  `audioBase` points hand-listed episodes at audio on another server
+  (S3, a CDN) by filename; full URLs work as-is.
 - **`podcast/sync.mjs`** — reads every feed the config uses in Node and
   saves a snapshot to `src/content/podcasts/` plus the show artwork to
   `src/assets/images/`, so episodes are in the prerendered HTML and

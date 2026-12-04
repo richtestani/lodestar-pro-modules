@@ -415,7 +415,7 @@ tab with `rel="noopener nofollow"`.
 newest full episode as a big card, `limit` more below; `limit: 0` for
 all), `'compact'` (titles and Play buttons only, `limit` 3, no header).
 
-**Content:** `feed`, `subscribe`, `rssLink` (adds the feed as an "RSS"
+**Content:** `feed`, `episodes`, `audioBase`, `subscribe`, `rssLink` (adds the feed as an "RSS"
 link, default on), `show` (override any of `title`, `author`,
 `description`, `image`, `link`), `season` (only that season),
 `order` (`'newest'` | `'oldest'`; default newest first, or oldest first
@@ -456,6 +456,30 @@ always matches the snapshot.
         notes: 'Plain text or simple HTML. Links like https://ellesera.com work.' },
     ] } }
 ```
+
+**Audio on another server** (S3, a CDN, the old host): give `audio` as
+a full URL, or set `audioBase` once and list filenames. Nothing is
+uploaded or copied; the player streams straight from there.
+
+```js
+// config/modules/podcast.js
+export default {
+  show: { title: 'Back Porch Sessions', author: 'Elle Sera', image: 'porch.jpg' },
+  audioBase: 'https://my-bucket.s3.us-east-1.amazonaws.com/podcast/',
+  episodes: [
+    { title: 'Where the songs come from', date: '2026-11-20', audio: 'ep01.mp3', duration: '42:10', episode: 1 },
+    { title: 'Live at Kings',             date: '2026-11-27', audio: 'https://cdn.example.com/kings.mp3' }, // full URL wins
+  ],
+}
+```
+
+For files on S3: the objects have to be publicly readable (or served
+through CloudFront), and each needs `Content-Type: audio/mpeg` (or the
+right type for `.m4a`); uploads sometimes get `binary/octet-stream`,
+which some browsers won't play. No S3 CORS setup is needed to play.
+`download: true` can't force a save from another domain, so the link
+opens the file in a new tab instead, unless the object has
+`Content-Disposition: attachment` set on S3.
 
 **Structured data:** a `PodcastSeries` plus a `PodcastEpisode` for each
 of the newest 50 episodes, on for list and latest, off for compact so a
