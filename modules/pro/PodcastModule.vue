@@ -146,7 +146,8 @@ const props = defineProps({
 
   feed:     { type: String, default: '' },          // the podcast's RSS URL
   episodes: { type: Array, default: () => [] },     // by hand, instead of (or on top of) a feed
-  audioBase: { type: String, default: '' },         // hand-listed audio elsewhere: 'https://bucket.s3.amazonaws.com/podcast/'
+  audioBase: { type: String, default: '' },
+  publish:   { type: Object, default: null },       // { path: '/feed/podcast', … } — this site publishes the feed (podcast/publish.mjs)         // hand-listed audio elsewhere: 'https://bucket.s3.amazonaws.com/podcast/'
   show:     { type: Object, default: () => ({}) },  // override title / author / description / image / link
 
   layout:   { type: String, default: 'list' },      // 'list' | 'latest' | 'compact'
@@ -261,7 +262,11 @@ function fromConfig(e, i) {
 }
 
 const all = computed(() => {
+  // an episode dated in the future is scheduled: hidden here, and left out
+  // of a published feed, until that time
+  const now = Date.now()
   const list = [...(source.value.episodes || []), ...props.episodes.map(fromConfig).filter(Boolean)]
+    .filter((e) => !e.date || !(new Date(e.date).getTime() > now))
   const seen = new Set()
   const out = []
   for (const e of list) {
@@ -332,7 +337,8 @@ const subscribeLinks = computed(() => {
   const links = (props.subscribe || []).filter((s) => s?.url).map((s) => ({
     url: s.url, label: s.label || HOSTS.find(([re]) => re.test(s.url))?.[1] || new URL(s.url, 'https://x.invalid').host.replace(/^www\./, ''),
   }))
-  if (props.rssLink && props.feed && !links.some((l) => l.url === props.feed)) links.push({ url: props.feed, label: 'RSS', rss: true })
+  const rss = props.feed || props.publish?.path
+  if (props.rssLink && rss && !links.some((l) => l.url === rss)) links.push({ url: rss, label: 'RSS', rss: true })
   return links
 })
 

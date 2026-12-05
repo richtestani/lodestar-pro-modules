@@ -415,7 +415,7 @@ tab with `rel="noopener nofollow"`.
 newest full episode as a big card, `limit` more below; `limit: 0` for
 all), `'compact'` (titles and Play buttons only, `limit` 3, no header).
 
-**Content:** `feed`, `episodes`, `audioBase`, `subscribe`, `rssLink` (adds the feed as an "RSS"
+**Content:** `feed`, `episodes`, `audioBase`, `publish`, `subscribe`, `rssLink` (adds the feed as an "RSS"
 link, default on), `show` (override any of `title`, `author`,
 `description`, `image`, `link`), `season` (only that season),
 `order` (`'newest'` | `'oldest'`; default newest first, or oldest first
@@ -529,6 +529,60 @@ export default { ...imported, subscribe: [ … ] }
   import the file.
 - From code: `import { importPodcast } from './podcast/import.mjs'` →
   `const { data, report } = await importPodcast(url, { audioBase, resolve: true })`.
+
+### Publishing the site's own feed: `publish.mjs`
+
+When the site *is* the podcast's home (episodes listed in the config,
+audio on S3 or similar), it also has to publish the RSS feed that Apple
+Podcasts, Spotify and every podcast app read. Turn it on with `publish`
+and set `VITE_SITE_URL` in `.env.production`:
+
+```js
+// config/modules/podcast.js
+import imported from '../podcast/my-show.js'
+export default {
+  ...imported,
+  publish: { path: '/feed/podcast', page: '/podcast' },
+}
+```
+
+and run it after each build, once per project:
+
+```
+npm pkg set scripts.postbuild="node src/modules/pro/podcast/publish.mjs production"
+```
+
+Every `npm run build` then writes:
+
+- `public/feed/podcast.xml`: the feed. Every episode's guid, date and
+  file size go out exactly as listed, so apps see the same episodes.
+- `public/feed/podcast-artwork.jpg`: the show artwork at a URL that
+  doesn't change between builds.
+- `deploy/podcast/nginx.conf` and `htaccess.txt`: serve the feed at its
+  exact address (`/feed/podcast`, with or without a trailing slash, as
+  `application/rss+xml`), plus a 301 for every old audio link on the
+  site's own domain (`oldAudio` from the import) to the file's new home.
+  On Forge, `include` the nginx file inside the site's `server { }` block.
+
+**Keep the address.** If the podcast is moving from another site, set
+`path` to the address apps already use (the import records it as
+`feedPath`) and point the domain at the new site; subscribers carry on
+without noticing. Moving to a *different* address needs the old feed to
+redirect, and `publish.newFeedUrl` tells apps about the move.
+
+- **The build stops** if the feed would be broken (an episode missing its
+  id, audio or date, two episodes with the same id, no `VITE_SITE_URL`),
+  because apps cache what they read. Missing durations or sizes, artwork
+  that isn't square 1400–3000px JPEG/PNG, and a missing owner email are
+  warnings.
+- **Scheduled episodes:** an episode dated in the future stays out of the
+  feed and off the page until then (and needs a build after that time).
+- **New episodes:** upload the MP3 to the bucket, add an entry at the top
+  of `episodes` with a new unique `id`, its `date`, `audio`, `length`
+  (bytes) and `duration`, then build.
+- Also: `limit` (newest N in the feed), `episodeLinks: true` (use each
+  episode's own `link` instead of `page`), `keepShowLink`, `locked: true`
+  (`podcast:locked`, asks other hosts not to import the show).
 
 **Structured data:** a `PodcastSeries` plus a `PodcastEpisode` for each
 of the newest 50 episodes, on for list and latest, off for compact so a

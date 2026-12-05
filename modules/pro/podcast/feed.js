@@ -307,8 +307,11 @@ export function parsePodcastFeed(xml, { maxEpisodes = 100 } = {}) {
 
   const showImage = child(channel, 'itunes:image')?.attrs.href || text(child(channel, 'image'), 'url')
   const owner = child(channel, 'itunes:owner')
-  const categories = [...new Set(children(channel, 'itunes:category').flatMap((c) =>
-    [c.attrs.text, ...children(c, 'itunes:category').map((s) => s.attrs.text)]).filter(Boolean))]
+  // 'Comedy' or 'Comedy > Improv' — the nesting matters to Apple Podcasts
+  const categories = [...new Set(children(channel, 'itunes:category').flatMap((c) => {
+    const subs = children(c, 'itunes:category').map((x) => x.attrs.text).filter(Boolean)
+    return subs.length ? subs.map((x) => `${c.attrs.text} > ${x}`) : [c.attrs.text]
+  }).filter(Boolean))]
   const showNotes = text(channel, 'description', 'itunes:summary')
 
   const show = {

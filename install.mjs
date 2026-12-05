@@ -97,5 +97,7 @@ if (modulesOk && componentsOk) {
   }
   console.log(`Podcast feeds: run \`node src/modules/pro/podcast/sync.mjs\` to save episodes before building — or add it as a prebuild step:`)
   console.log(`  npm pkg set scripts.podcast="node src/modules/pro/podcast/sync.mjs" scripts.prebuild="npm run podcast"`)
+  console.log(`Publishing the site's own podcast feed (publish: { path } in config/modules/podcast.js):`)
+  console.log(`  npm pkg set scripts.postbuild="node src/modules/pro/podcast/publish.mjs production"`)
   console.log(`Once the site is running, check the browser console for "[lodestar-pro-modules] MegaNav v${MY_VERSION}" to confirm it's actually this version in use.`)
 }

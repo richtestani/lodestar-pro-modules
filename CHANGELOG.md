@@ -38,6 +38,12 @@ will silently do nothing.
   checks every audio file (`--check`), reads real MP3 durations from the
   first few KB (`--durations`). Read-only; also callable as
   `importPodcast()`.
+- **`podcast/publish.mjs`** — writes the site's own podcast RSS feed
+  after the build (`publish: { path }`): every guid, date and file size
+  as listed, nested categories, owner, artwork at a fixed URL, scheduled
+  (future-dated) episodes held back. Generates nginx/Apache config that
+  serves the feed at its exact address as `application/rss+xml` and 301s
+  old audio links to their new home. Stops the build on a broken feed.
 - **`podcast/feed.js`** — a dependency-free RSS reader shared by the sync
   script and the module's optional `live` refresh, with a show-notes
   sanitizer (safe tags only, http/https/mailto links only).
