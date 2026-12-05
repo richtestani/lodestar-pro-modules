@@ -410,10 +410,18 @@ tab with `rel="noopener nofollow"`.
 
 ### Props
 
-**Layouts:** `layout: 'list'` (default; show header and every episode,
-`pageSize` at a time with a "More episodes" button), `'latest'` (the
-newest full episode as a big card, `limit` more below; `limit: 0` for
-all), `'compact'` (titles and Play buttons only, `limit` 3, no header).
+**Layouts:** `layout: 'list'` (default; show header and every episode),
+`'latest'` (the newest full episode as a big card, 3 more below),
+`'compact'` (titles and Play buttons only, 3, no header). `limit` sets
+how many; `limit: 0` shows every episode on any layout.
+
+**Long archives:** whenever every episode is showing, they're split into
+`pageSize` (10) at a time. `pagination: 'more'` (default) adds a "Load
+more" button; `'pages'` gives numbered pages with `?page=3` in the URL;
+`'endless'` loads more as the visitor scrolls. Search and the season
+filter go back to the first page. Uses Lodestar's shared pagination, so
+it needs a Lodestar copy that has `usePagination` (see the base README →
+Pagination).
 
 **Content:** `feed`, `episodes`, `audioBase`, `publish`, `subscribe`, `rssLink` (adds the feed as an "RSS"
 link, default on), `show` (override any of `title`, `author`,
@@ -422,7 +430,7 @@ link, default on), `show` (override any of `title`, `author`,
 for feeds marked serial), `maxEpisodes` (how many the sync keeps,
 default 100).
 
-**Display:** `showInfo` (the show header; on for list and latest),
+**Display:** `pagination`, `pageParam`, `showInfo` (the show header; on for list and latest),
 `thumbs` (artwork on each row), `notes` (show notes, default on),
 `download` (a download link per episode), `search` (default: on when
 there's more than one page), `pageSize` (10), `moreLink`, `surface`,
@@ -430,7 +438,7 @@ there's more than one page), `pageSize` (10), `moreLink`, `surface`,
 
 **Text:** `kicker`, `byLabel`, `subscribeLabel`, `latestLabel`,
 `moreHeading`, `playLabel`, `pauseLabel`, `notesLabel`, `downloadLabel`,
-`moreLabel`, `searchLabel`, `seasonLabel`, `allSeasonsLabel`,
+`moreLabel`, `statusFormat`, `searchLabel`, `seasonLabel`, `allSeasonsLabel`,
 `emptyText`, `noMatchText`, `typeLabels` (`{ trailer, bonus }` badges).
 
 **Playback:** rows carry no `<audio>` until Play is pressed, so nothing

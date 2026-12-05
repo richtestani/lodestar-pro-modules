@@ -12,6 +12,16 @@ will silently do nothing.
 
 ## [Unreleased]
 
+### Changed
+- **`podcast`** uses Lodestar's shared pagination: `pagination: 'more'`
+  (default), `'pages'` (numbered, `?page=` in the URL) or `'endless'`,
+  with `pageSize` and `pageParam`. Needs a Lodestar copy with
+  `usePagination` (base `pagination` change).
+
+### Fixed
+- **`podcast`**: `limit: 0` now shows every episode on the `latest` and
+  `compact` layouts too (it fell back to 3).
+
 ## [0.11.0] — 2026-12-04
 
 ### Added

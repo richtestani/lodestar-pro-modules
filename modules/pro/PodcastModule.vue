@@ -71,8 +71,8 @@
 
       <h3 v-if="featured && listed.length && moreHeading" class="pod-subhead">{{ moreHeading }}</h3>
 
-      <ol v-if="listed.length" class="pod-list">
-        <li v-for="ep in listed" :key="ep.key" class="pod-ep" :class="{ 'has-art': thumbs, 'is-active': active === ep.key }">
+      <ol v-if="listed.length" :id="pager.id" class="pod-list">
+        <li v-for="ep in listed" :key="ep.key" data-pager-item class="pod-ep" :class="{ 'has-art': thumbs, 'is-active': active === ep.key }">
           <img v-if="thumbs && artFor(ep)" class="pod-ep-art" :src="artFor(ep).src" :srcset="artFor(ep).srcset || undefined"
                sizes="72px" alt="" loading="lazy" decoding="async" />
           <div class="pod-ep-body">
@@ -103,9 +103,9 @@
 
       <p v-else-if="!featured" class="pod-empty">{{ query || seasonPick != null ? noMatchText : emptyText }}</p>
 
-      <div v-if="canShowMore || moreLink" class="pod-more">
-        <button v-if="canShowMore" type="button" class="btn btn--ghost" @click="shown += pageSize">{{ moreLabel }}</button>
-        <RouterLink v-else-if="moreLink" :to="moreLink.to" class="btn btn--ghost">{{ moreLink.label }}</RouterLink>
+      <Pagination v-if="paged" :pager="pager" :more-label="moreLabel" :status-format="statusFormat" />
+      <div v-if="moreLink" class="pod-more">
+        <RouterLink :to="moreLink.to" class="btn btn--ghost">{{ moreLink.label }}</RouterLink>
       </div>
     </div>
   </section>
@@ -132,6 +132,8 @@
 // ============================================================
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { asset, media, srcset } from '@/composables/useAssets.js'
+import { usePagination } from '@/composables/usePagination.js'
+import Pagination from '@/components/ui/Pagination.vue'
 import { useSinglePlayback } from '@/components/media/singlePlayback.js'
 import { feedKey, parsePodcastFeed, sanitizeHtml, plainText, clip, parseDuration, formatDuration, isoDuration } from './podcast/feed.js'
 
@@ -151,8 +153,10 @@ const props = defineProps({
   show:     { type: Object, default: () => ({}) },  // override title / author / description / image / link
 
   layout:   { type: String, default: 'list' },      // 'list' | 'latest' | 'compact'
-  limit:    { type: Number, default: 0 },           // compact: 3, latest: 3 under the feature, list: all (paged)
-  pageSize: { type: Number, default: 10 },          // list: rows per "More episodes" click
+  limit:    { type: Number, default: undefined },   // how many: compact 3, latest 3 under the feature, list all; 0 = all
+  pageSize: { type: Number, default: 10 },          // when showing all: episodes per page / per batch
+  pagination: { type: String, default: 'more' },    // 'more' (Load more) | 'pages' (1 2 3 …, ?page= in the URL) | 'endless'
+  pageParam:  { type: String, default: 'page' },    // URL key for 'pages'
   season:   { type: [Number, String], default: null }, // only this season
   order:    { type: String, default: '' },          // 'newest' | 'oldest' — default from the feed (serial shows run oldest first)
 
@@ -188,6 +192,7 @@ const props = defineProps({
   allSeasonsLabel: { type: String, default: 'All seasons' },
   emptyText:       { type: String, default: 'New episodes are on the way — check back soon.' },
   noMatchText:     { type: String, default: 'No episodes match that.' },
+  statusFormat:    { type: String, default: 'Showing {start}–{end} of {total} episodes' },
   typeLabels:      { type: Object, default: () => ({}) }, // { trailer: 'Trailer', bonus: 'Bonus' }
 })
 
@@ -300,8 +305,8 @@ const seasons = computed(() => {
 // ── filtering, paging, featuring ────────────────────────────
 const query = ref('')
 const seasonPick = ref(null)
-const shown = ref(props.pageSize)
-watch([query, seasonPick], () => { shown.value = props.pageSize })
+// a new search or season starts again from the first page
+watch([query, seasonPick], () => pager.reset())
 
 const inSeason = computed(() => {
   const s = props.season ?? seasonPick.value
@@ -321,11 +326,14 @@ const featured = computed(() => (props.layout === 'latest' && !query.value ? inS
 const showTools = computed(() => layoutName.value === 'list' && (props.search ?? all.value.length > props.pageSize))
 
 const pool = computed(() => (featured.value ? matching.value.filter((e) => e.key !== featured.value.key) : matching.value))
-const listed = computed(() => {
-  if (layoutName.value === 'list') return props.limit ? pool.value.slice(0, props.limit) : pool.value.slice(0, shown.value)
-  return pool.value.slice(0, props.limit || 3)
+// limit unset: list shows everything, compact and latest show 3. 0 = everything.
+// "Everything" is split into pages (or batches) of pageSize.
+const limitN = computed(() => props.limit ?? (layoutName.value === 'list' ? 0 : 3))
+const paged = computed(() => limitN.value === 0)
+const pager = usePagination(() => (paged.value ? pool.value : []), {
+  mode: () => props.pagination, pageSize: () => props.pageSize, param: () => props.pageParam,
 })
-const canShowMore = computed(() => layoutName.value === 'list' && !props.limit && shown.value < pool.value.length)
+const listed = computed(() => (paged.value ? pager.visible : pool.value.slice(0, limitN.value)))
 
 const subscribeLinks = computed(() => {
   const HOSTS = [
