@@ -30,6 +30,14 @@ will silently do nothing.
   `src/assets/images/`, so episodes are in the prerendered HTML and
   artwork gets resized. Keeps the last snapshot if a host is down.
   Meant to run as a `prebuild` step (see README).
+- **`podcast/import.mjs`** — reads any podcast RSS feed into an editable
+  episode list (`src/config/podcast/<show>.js`) for moving a podcast
+  onto Lodestar. Keeps guids, dates and enclosure lengths exactly; reads
+  every page of WordPress feeds; follows download/stats redirects to the
+  real file (`--resolve`), stores files under `--audio-base` by name,
+  checks every audio file (`--check`), reads real MP3 durations from the
+  first few KB (`--durations`). Read-only; also callable as
+  `importPodcast()`.
 - **`podcast/feed.js`** — a dependency-free RSS reader shared by the sync
   script and the module's optional `live` refresh, with a show-notes
   sanitizer (safe tags only, http/https/mailto links only).

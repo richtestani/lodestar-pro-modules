@@ -135,6 +135,10 @@ import { asset, media, srcset } from '@/composables/useAssets.js'
 import { useSinglePlayback } from '@/components/media/singlePlayback.js'
 import { feedKey, parsePodcastFeed, sanitizeHtml, plainText, clip, parseDuration, formatDuration, isoDuration } from './podcast/feed.js'
 
+// imported episode lists carry extra keys (importedFrom, feedPath, …) —
+// keep them off the <section> as stray HTML attributes
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps({
   eyebrow: String,
   title:   { type: String, default: '' },

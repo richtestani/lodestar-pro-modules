@@ -481,6 +481,55 @@ which some browsers won't play. No S3 CORS setup is needed to play.
 opens the file in a new tab instead, unless the object has
 `Content-Disposition: attachment` set on S3.
 
+### Moving a podcast in: `import.mjs`
+
+Reads any podcast's RSS feed (a WordPress podcast plugin, Libsyn,
+Buzzsprout, Anchor/Spotify, Podbean, …) into an editable episode list:
+a JS file you keep in the project and add new episodes to by hand. It
+only reads; nothing is uploaded or changed anywhere.
+
+```
+node src/modules/pro/podcast/import.mjs https://oldsite.com/feed/podcast \
+  --audio-base https://my-bucket.s3.us-east-1.amazonaws.com/ \
+  --resolve --check --durations --dry-run
+```
+
+Drop `--dry-run` to write `src/config/podcast/<show>.js` (and the show
+artwork into `src/assets/images/`), then use it as the module's default:
+
+```js
+// config/modules/podcast.js
+import imported from '../podcast/my-show.js'
+export default { ...imported, subscribe: [ … ] }
+```
+
+- **Kept exactly:** each episode's guid (`id`), publish date and the
+  audio file's byte length and type. Podcast apps use the guid to tell
+  episodes apart; a changed one shows up as a brand-new episode. The
+  show's owner, categories, explicit flag and copyright come along too.
+- **`--resolve`** follows each audio link's redirects (WordPress plugins
+  and hosts often link to a stats/download URL first) to the real file.
+  With **`--audio-base`**, files that land there are stored as filenames
+  under it; the old link is kept as `oldAudio`, for redirects.
+- **`--audio-name "Episode-{episode}.mp3"`**: when links can't be
+  followed, build the filename from the episode instead (`{episode}`,
+  `{season}`, `{slug}`, `{file}`; `{episode:3}` → `007`).
+- **`--check`** confirms every final audio file answers and is served
+  as audio (catches missing files and S3 objects with the wrong
+  Content-Type).
+- **`--durations`**: many feeds say `0:00`. This reads the start of each
+  MP3 (a few KB, not the file) for its real length, VBR included.
+- **WordPress feeds are read page by page** (`?paged=2`, …), since
+  WordPress only lists the newest few by default (`--no-paged` to stop).
+- Episode numbers come from titles like "Ep.185: …" when the feed has
+  none; `--clean-titles` also drops that prefix from the title.
+- Never overwrites an existing file without `--force`. `--out file.js`
+  (or `.json`) writes anywhere, so it also works outside a Lodestar
+  project. If a site blocks scripts, save the feed from a browser and
+  import the file.
+- From code: `import { importPodcast } from './podcast/import.mjs'` →
+  `const { data, report } = await importPodcast(url, { audioBase, resolve: true })`.
+
 **Structured data:** a `PodcastSeries` plus a `PodcastEpisode` for each
 of the newest 50 episodes, on for list and latest, off for compact so a
 home strip doesn't repeat the podcast page (`schema` to override).

@@ -321,6 +321,12 @@ export function parsePodcastFeed(xml, { maxEpisodes = 100 } = {}) {
     categories,
     explicit:    yes(text(channel, 'itunes:explicit')),
     type:        text(channel, 'itunes:type') || 'episodic', // 'serial' → oldest first
+    // kept for importing and republishing a feed — the module doesn't show these
+    owner:       owner ? { name: plainText(text(owner, 'itunes:name')), email: text(owner, 'itunes:email') } : null,
+    copyright:   plainText(text(channel, 'copyright')),
+    selfUrl:     safeHref(children(channel, 'atom:link').find((l) => l.attrs.rel === 'self')?.attrs.href) || '',
+    newFeedUrl:  safeHref(text(channel, 'itunes:new-feed-url')) || '',
+    generator:   text(channel, 'generator'),
   }
 
   let skipped = 0
@@ -332,8 +338,11 @@ export function parsePodcastFeed(xml, { maxEpisodes = 100 } = {}) {
     const raw = text(item, 'content:encoded', 'description', 'itunes:summary')
     const notes = sanitizeHtml(raw)
     const title = plainText(text(item, 'title', 'itunes:title'))
+    const guid = child(item, 'guid')
+    const explicitTag = text(item, 'itunes:explicit')
     episodes.push({
-      id:          text(item, 'guid') || url,
+      id:          guid?.text.trim() || url,
+      guidIsPermaLink: guid ? guid.attrs.isPermaLink !== 'false' : false,
       title:       title || 'Untitled episode',
       date:        toIso(text(item, 'pubDate', 'dc:date')),
       audio:       { url, type: enclosure.attrs.type || '', length: intOrNull(enclosure.attrs.length) || 0 },
@@ -345,7 +354,7 @@ export function parsePodcastFeed(xml, { maxEpisodes = 100 } = {}) {
       link:        safeHref(text(item, 'link')) || '',
       summary:     clip(plainText(text(item, 'itunes:subtitle') || raw), 240),
       notes,
-      explicit:    yes(text(item, 'itunes:explicit')),
+      explicit:    explicitTag ? yes(explicitTag) : null, // null: not set, the show's setting applies
     })
   }
 
