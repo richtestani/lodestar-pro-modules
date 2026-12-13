@@ -12,7 +12,25 @@ will silently do nothing.
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-13
+
+### Added
+- **`podcast`: share one episode.** A Share button on each episode
+  (`list` and `latest`; `share` turns it on or off) opens a panel with
+  the episode's link and a Copy button, the device's share sheet where
+  there is one, and Facebook, X, Bluesky, Threads, Reddit, LinkedIn and
+  Email links (`shareNetworks`). While the episode plays, "Start at
+  12:34" adds the moment to the link.
+- **`podcast`: episode links.** `?episode=<slug>` (or the episode
+  number or guid) features that episode, marked "Shared episode", and
+  scrolls to it; `&t=754` / `12:34` cues the player there behind a
+  "Play from 12:34" button. Key set by `shareParam`.
+- `podcast/share.js` (slugs, time parsing, link and share-URL helpers,
+  no DOM) and `podcast/EpisodeShare.vue` (the panel).
+
 ### Changed
+- **`podcast`** structured data: each `PodcastEpisode` `url` is now its
+  link on this page (falls back to the feed's `<link>` with sharing off).
 - **`podcast`** uses Lodestar's shared pagination: `pagination: 'more'`
   (default), `'pages'` (numbered, `?page=` in the URL) or `'endless'`,
   with `pageSize` and `pageParam`. Needs a Lodestar copy with
@@ -21,6 +39,8 @@ will silently do nothing.
 ### Fixed
 - **`podcast`**: `limit: 0` now shows every episode on the `latest` and
   `compact` layouts too (it fell back to 3).
+- **`podcast`**: the featured episode card no longer squeezes into a
+  300px column when the show has no artwork.
 
 ## [0.11.0] — 2026-12-04
 

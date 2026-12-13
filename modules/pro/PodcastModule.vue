@@ -27,11 +27,11 @@
       </header>
 
       <!-- Latest episode, featured -->
-      <article v-if="featured" class="pod-feature">
+      <article v-if="featured" :id="anchorId(featured)" class="pod-feature" :class="{ 'is-shared': featured === sharedEp, 'no-art': !artFor(featured) }">
         <img v-if="artFor(featured)" class="pod-feature-art" :src="artFor(featured).src" :srcset="artFor(featured).srcset || undefined"
              sizes="(max-width: 720px) 100vw, 320px" alt="" loading="lazy" decoding="async" />
         <div class="pod-feature-body">
-          <p class="pod-kicker">{{ latestLabel }}</p>
+          <p class="pod-kicker">{{ featured === sharedEp ? sharedLabel : latestLabel }}</p>
           <p class="pod-meta">
             <span v-if="featured.typeLabel" class="pod-badge">{{ featured.typeLabel }}</span>
             <span class="pod-meta-text">{{ featured.meta.join(' · ') }}</span>
@@ -41,12 +41,17 @@
           <div class="pod-feature-play">
             <button type="button" class="btn pod-play-btn" :aria-pressed="isPlaying(featured)" @click="toggle(featured)">
               <span class="pod-icon" aria-hidden="true">{{ isPlaying(featured) ? '❚❚' : '▶' }}</span>
-              {{ isPlaying(featured) ? pauseLabel : playLabel }}<span class="sr-only">: {{ featured.title }}</span>
+              {{ isPlaying(featured) ? pauseLabel : playText(featured) }}<span class="sr-only">: {{ featured.title }}</span>
+            </button>
+            <button v-if="canShare" type="button" class="pod-share-btn" :aria-expanded="sharing === featured.key" @click="toggleShare(featured)">
+              <svg class="pod-share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+              <span class="pod-share-text">{{ shareLabel }}</span><span class="sr-only">: {{ featured.title }}</span>
             </button>
             <a v-if="download" :href="featured.audioUrl" class="pod-link" target="_blank" rel="noopener" download>{{ downloadLabel }}</a>
           </div>
           <audio v-if="active === featured.key" :ref="setAudio" class="pod-audio" controls preload="auto" data-lodestar-player
-                 :src="featured.audioUrl" :aria-label="featured.title" @play="playing = true" @pause="playing = false" @ended="playing = false" />
+                 :src="featured.audioUrl" :aria-label="featured.title" @play="onPlay" @pause="playing = false" @ended="playing = false" @loadedmetadata="applyCue" />
+          <EpisodeShare v-if="sharing === featured.key && pageUrl" v-bind="shareProps(featured)" />
           <details v-if="notes && featured.notes" class="pod-notes">
             <summary>{{ notesLabel }}</summary>
             <div class="pod-notes-body" v-html="featured.notes" />
@@ -72,7 +77,7 @@
       <h3 v-if="featured && listed.length && moreHeading" class="pod-subhead">{{ moreHeading }}</h3>
 
       <ol v-if="listed.length" :id="pager.id" class="pod-list">
-        <li v-for="ep in listed" :key="ep.key" data-pager-item class="pod-ep" :class="{ 'has-art': thumbs, 'is-active': active === ep.key }">
+        <li v-for="ep in listed" :id="anchorId(ep)" :key="ep.key" data-pager-item class="pod-ep" :class="{ 'has-art': thumbs, 'is-active': active === ep.key }">
           <img v-if="thumbs && artFor(ep)" class="pod-ep-art" :src="artFor(ep).src" :srcset="artFor(ep).srcset || undefined"
                sizes="72px" alt="" loading="lazy" decoding="async" />
           <div class="pod-ep-body">
@@ -86,11 +91,16 @@
           <div class="pod-ep-actions">
             <button type="button" class="pod-play" :aria-pressed="isPlaying(ep)" @click="toggle(ep)">
               <span class="pod-icon" aria-hidden="true">{{ isPlaying(ep) ? '❚❚' : '▶' }}</span>
-              <span class="pod-play-text">{{ isPlaying(ep) ? pauseLabel : playLabel }}</span><span class="sr-only">: {{ ep.title }}</span>
+              <span class="pod-play-text">{{ isPlaying(ep) ? pauseLabel : playText(ep) }}</span><span class="sr-only">: {{ ep.title }}</span>
+            </button>
+            <button v-if="canShare" type="button" class="pod-share-btn" :aria-expanded="sharing === ep.key" @click="toggleShare(ep)">
+              <svg class="pod-share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+              <span class="pod-share-text">{{ shareLabel }}</span><span class="sr-only">: {{ ep.title }}</span>
             </button>
           </div>
           <audio v-if="active === ep.key" :ref="setAudio" class="pod-audio" controls preload="auto" data-lodestar-player
-                 :src="ep.audioUrl" :aria-label="ep.title" @play="playing = true" @pause="playing = false" @ended="playing = false" />
+                 :src="ep.audioUrl" :aria-label="ep.title" @play="onPlay" @pause="playing = false" @ended="playing = false" @loadedmetadata="applyCue" />
+          <EpisodeShare v-if="sharing === ep.key && pageUrl" class="pod-ep-share" v-bind="shareProps(ep)" />
           <div v-if="(notes && ep.notes && !isCompact) || download" class="pod-ep-foot">
             <details v-if="notes && ep.notes && !isCompact" class="pod-notes">
               <summary>{{ notesLabel }}</summary>
@@ -129,13 +139,20 @@
 //
 // Players: nothing downloads until Play is pressed; one player plays at
 // a time across the whole site (shared with the base media players).
+//
+// Sharing: each episode has a Share button with its own link —
+// this page + ?episode=<slug>, optionally &t=<seconds> to start at a
+// moment. Opening that link features the episode at the top of the
+// module, cued to that time.
 // ============================================================
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { asset, media, srcset } from '@/composables/useAssets.js'
 import { usePagination } from '@/composables/usePagination.js'
 import Pagination from '@/components/ui/Pagination.vue'
 import { useSinglePlayback } from '@/components/media/singlePlayback.js'
 import { feedKey, parsePodcastFeed, sanitizeHtml, plainText, clip, parseDuration, formatDuration, isoDuration } from './podcast/feed.js'
+import { assignSlugs, episodeUrl, findEpisode, formatTime, parseTime } from './podcast/share.js'
+import EpisodeShare from './podcast/EpisodeShare.vue'
 
 // imported episode lists carry extra keys (importedFrom, feedPath, …) —
 // keep them off the <section> as stray HTML attributes
@@ -174,6 +191,10 @@ const props = defineProps({
   live:  { type: Boolean, default: false },         // also fetch the feed in the browser after load
   proxy: { type: String, default: '' },             // for live: 'https://your-proxy/?url={url}'
 
+  share:         { type: Boolean, default: undefined }, // a Share button per episode — on for list + latest
+  shareNetworks: { type: Array, default: undefined },   // ['facebook','x','bluesky','threads','reddit','linkedin','email'] — any subset, in order
+  shareParam:    { type: String, default: 'episode' },  // URL key for a shared episode: /podcast?episode=<slug>&t=<seconds>
+
   schema: { type: Boolean, default: undefined },    // JSON-LD — on for list + latest
   locale: { type: String, default: 'en-US' },
 
@@ -194,6 +215,13 @@ const props = defineProps({
   noMatchText:     { type: String, default: 'No episodes match that.' },
   statusFormat:    { type: String, default: 'Showing {start}–{end} of {total} episodes' },
   typeLabels:      { type: Object, default: () => ({}) }, // { trailer: 'Trailer', bonus: 'Bonus' }
+  shareLabel:      { type: String, default: 'Share' },
+  sharedLabel:     { type: String, default: 'Shared episode' }, // kicker on an episode opened from a shared link
+  playFromLabel:   { type: String, default: 'Play from' },      // 'Play from 12:34' on a link with &t=
+  copyLabel:       { type: String, default: 'Copy link' },
+  copiedLabel:     { type: String, default: 'Copied!' },
+  shareMoreLabel:  { type: String, default: 'More…' },          // the phone's own share sheet
+  startAtLabel:    { type: String, default: 'Start at' },
 })
 
 // ── data: the snapshot, plus anything fetched live ──────────
@@ -289,6 +317,9 @@ const all = computed(() => {
       meta: [num, fmtDate(e.date), formatDuration(e.duration)].filter(Boolean),
     })
   }
+  // a stable slug per episode for its share link
+  const slugs = assignSlugs(out)
+  for (const e of out) e.slug = slugs.get(e)
   const oldestFirst = props.order ? props.order === 'oldest' : show.value.type === 'serial'
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') * (oldestFirst ? 1 : -1))
   return out
@@ -321,7 +352,15 @@ const matching = computed(() => {
   })
 })
 
-const featured = computed(() => (props.layout === 'latest' && !query.value ? inSeason.value.find((e) => e.episodeType !== 'trailer') || inSeason.value[0] : null) || null)
+// An episode opened from a shared link (?episode=…) takes the featured
+// spot on any layout but compact; otherwise 'latest' features the newest.
+const linkedRef = ref(null)
+const sharedEp = computed(() => (linkedRef.value ? findEpisode(all.value, linkedRef.value) : null))
+const featured = computed(() => {
+  if (query.value) return null
+  if (sharedEp.value) return sharedEp.value
+  return (props.layout === 'latest' ? inSeason.value.find((e) => e.episodeType !== 'trailer') || inSeason.value[0] : null) || null
+})
 
 const showTools = computed(() => layoutName.value === 'list' && (props.search ?? all.value.length > props.pageSize))
 
@@ -355,23 +394,77 @@ const subscribeLinks = computed(() => {
 // appears for the episode being played, so a 100-episode page stays light.
 const active = ref(null)
 const playing = ref(false)
-let audioEl = null
-const setAudio = (el) => { if (el) audioEl = el }
+const audioEl = shallowRef(null) // shallow: the share panel follows its time
+const setAudio = (el) => { if (el) audioEl.value = el }
 const isPlaying = (ep) => active.value === ep.key && playing.value
 
 async function toggle(ep) {
   useSinglePlayback()
-  if (active.value === ep.key && audioEl) {
-    if (audioEl.paused) audioEl.play().catch(() => {})
-    else audioEl.pause()
+  if (active.value === ep.key && audioEl.value) {
+    if (audioEl.value.paused) audioEl.value.play().catch(() => {})
+    else audioEl.value.pause()
     return
   }
-  audioEl = null
+  audioEl.value = null
   active.value = ep.key
   playing.value = false
+  cueAt.value = 0
   await nextTick()
-  audioEl?.play().catch(() => {}) // a click started it, so browsers allow it
+  audioEl.value?.play().catch(() => {}) // a click started it, so browsers allow it
 }
+
+// ── sharing ─────────────────────────────────────────────────
+// A link with &t= opens that episode's player at that moment. Browsers
+// won't start audio without a click, so it waits on "Play from 12:34".
+const cueAt = ref(0)
+const playText = (ep) => (cueAt.value && active.value === ep.key ? `${props.playFromLabel} ${formatTime(cueAt.value)}` : props.playLabel)
+function applyCue(e) {
+  if (!cueAt.value) return
+  const el = e?.target || audioEl.value
+  if (!el) return
+  el.currentTime = Number.isFinite(el.duration) ? Math.min(cueAt.value, Math.max(0, el.duration - 1)) : cueAt.value
+}
+function onPlay() { playing.value = true; cueAt.value = 0 }
+
+const canShare = computed(() => props.share ?? !isCompact.value)
+const sharing = ref(null)
+const toggleShare = (ep) => { sharing.value = sharing.value === ep.key ? null : ep.key }
+const anchorId = (ep) => `${props.shareParam}-${ep.slug}`
+
+// the page's own address, on the live domain when VITE_SITE_URL is set —
+// read after mount, so the prerendered HTML never bakes in a local URL
+const pageUrl = ref('')
+function shareProps(ep) {
+  return {
+    pageUrl: pageUrl.value, slug: ep.slug, param: props.shareParam, title: ep.title,
+    text: show.value.title ? `${ep.title} – ${show.value.title}` : ep.title,
+    networks: props.shareNetworks, audio: active.value === ep.key ? audioEl.value : null,
+    heading: props.shareLabel, copyLabel: props.copyLabel, copiedLabel: props.copiedLabel,
+    moreLabel: props.shareMoreLabel, startAtLabel: props.startAtLabel,
+  }
+}
+
+onMounted(async () => {
+  pageUrl.value = (SITE_URL || window.location.origin) + window.location.pathname
+  if (isCompact.value) return
+  const q = new URLSearchParams(window.location.search)
+  const wanted = q.get(props.shareParam)
+  if (!wanted) return
+  linkedRef.value = wanted
+  const ep = sharedEp.value
+  if (!ep) {
+    if (import.meta.env.DEV) console.info(`[podcast] ?${props.shareParam}=${wanted}: no episode by that slug, number or guid`)
+    return
+  }
+  const t = parseTime(q.get('t'))
+  if (t > 0) {
+    // render the player now, paused, so it's ready at that time
+    cueAt.value = t
+    active.value = ep.key
+  }
+  await nextTick()
+  document.getElementById(anchorId(ep))?.scrollIntoView({ block: 'start' })
+})
 
 // ── live refresh (optional) ─────────────────────────────────
 // Skipped while prerendering (navigator.webdriver), so the static HTML
@@ -399,6 +492,11 @@ onMounted(async () => {
 // not to the local server the prerender step runs on
 const SITE_URL = (import.meta.env.VITE_SITE_URL || '').replace(/\/+$/, '')
 const absUrl = (u) => { try { return u ? new URL(u, SITE_URL || window.location.origin).href : undefined } catch { return undefined } }
+// an episode's own address on this page — its share link, without &t=
+function episodeLink(e) {
+  if (!canShare.value || !e.slug) return ''
+  try { return episodeUrl(absUrl(window.location.pathname), e.slug, { param: props.shareParam }) } catch { return '' }
+}
 const uid = useId()
 const scriptId = `pod-jsonld-${uid}`
 function writeSchema() {
@@ -419,7 +517,7 @@ function writeSchema() {
     name: e.title,
     datePublished: e.date ? e.date.slice(0, 10) : undefined,
     description: e.summary || undefined,
-    url: e.link || undefined,
+    url: episodeLink(e) || e.link || undefined,
     episodeNumber: e.episode ?? undefined,
     timeRequired: isoDuration(e.duration) || undefined,
     associatedMedia: { '@type': 'MediaObject', contentUrl: absUrl(e.audioUrl) },
@@ -435,7 +533,7 @@ onMounted(writeSchema)
 watch([all, show], writeSchema)
 onBeforeUnmount(() => {
   document.getElementById(scriptId)?.remove()
-  audioEl?.pause()
+  audioEl.value?.pause()
 })
 </script>
 
@@ -464,7 +562,7 @@ onBeforeUnmount(() => {
 /* featured latest episode */
 .pod-feature { display: grid; grid-template-columns: 1fr; border-radius: var(--radius); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); margin-bottom: 2.5rem; }
 .section--surface .pod-feature { background: var(--bg); }
-@media (min-width: 720px) { .pod-feature { grid-template-columns: 300px 1fr; } }
+@media (min-width: 720px) { .pod-feature { grid-template-columns: 300px 1fr; } .pod-feature.no-art { grid-template-columns: 1fr; } }
 .pod-feature-art { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--surface-2); }
 .pod-feature-body { padding: 1.75rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; justify-content: center; }
 .pod-feature-title { font-family: var(--font-display); font-size: clamp(1.35rem, 2.6vw, 1.8rem); line-height: 1.2; margin: 0.1rem 0; }
@@ -504,11 +602,21 @@ onBeforeUnmount(() => {
 
 .pod-play { display: inline-flex; align-items: center; gap: 0.45rem; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--primary); background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 0.45rem 0.95rem; cursor: pointer; white-space: nowrap; }
 .pod-play:hover, .pod-play[aria-pressed="true"] { background: var(--primary); color: var(--primary-contrast, #fff); border-color: var(--primary); }
-.pod-play:focus-visible, .pod-play-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pod-play:focus-visible, .pod-play-btn:focus-visible, .pod-share-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* share */
+.pod-ep-actions { display: flex; align-items: center; gap: 0.4rem; }
+.pod-share-btn { display: inline-flex; align-items: center; gap: 0.4rem; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); background: transparent; border: 1px solid var(--border); border-radius: 999px; padding: 0.45rem 0.85rem; cursor: pointer; white-space: nowrap; }
+.pod-share-btn:hover, .pod-share-btn[aria-expanded="true"] { color: var(--primary); border-color: var(--primary); }
+.pod-share-icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pod-ep .pod-ep-share { grid-column: 1 / -1; }
+.pod-feature.is-shared { outline: 2px solid var(--primary); outline-offset: -2px; }
+.pod-feature, .pod-ep { scroll-margin-top: calc(var(--header-h, 72px) + 1rem); }
 .pod-icon { font-size: 0.75em; line-height: 1; width: 1em; text-align: center; }
 @media (max-width: 480px) {
   .pod-play { padding: 0.55rem; width: 2.4rem; height: 2.4rem; justify-content: center; }
-  .pod-play-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pod-play-text, .pod-ep .pod-share-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pod-ep .pod-share-btn { padding: 0.55rem; width: 2.4rem; height: 2.4rem; justify-content: center; }
 }
 
 /* show notes */
@@ -530,6 +638,6 @@ onBeforeUnmount(() => {
 .pod--compact .pod-ep { padding: 0.85rem 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pod-sub, .pod-play { transition: background-color 0.15s, color 0.15s, border-color 0.15s; }
+  .pod-sub, .pod-play, .pod-share-btn { transition: background-color 0.15s, color 0.15s, border-color 0.15s; }
 }
 </style>
