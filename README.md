@@ -4,7 +4,7 @@ Premium modules and nav styles for [Lodestar](https://github.com/richtestani/lod
 Kept out of the base repo so every client site starts lean by default —
 this only exists in a project once you install it there.
 
-**v0.11.0 · requires lodestar >= 0.2.0** (section motion needs the newer SectionRenderer hook) — see `CHANGELOG.md` for release notes.
+**v0.12.0 · requires lodestar >= 0.2.0** (section motion needs the newer SectionRenderer hook) — see `CHANGELOG.md` for release notes.
 
 ## What's in here
 
@@ -36,8 +36,10 @@ this only exists in a project once you install it there.
 - **`podcast` module** (`modules/pro/PodcastModule.vue`) — a podcast's
   show header, featured latest episode and episode list from its RSS
   feed, with play buttons, show notes, search, a season filter and
-  `PodcastSeries` structured data. Episodes are saved at build time by
-  `podcast/sync.mjs`, so they're in the prerendered HTML. See below.
+  `PodcastSeries` structured data, and a Share button per episode
+  (link, copy, share sheet, social networks, "start at" a moment).
+  Episodes are saved at build time by `podcast/sync.mjs`, so they're in
+  the prerendered HTML. See below.
 - **Section motion** (`components/pro/SectionMotion.vue`) — every
   top-level page section reveals as it scrolls into view, with optional
   item stagger and full-screen-height sections. Applies to all modules
@@ -430,7 +432,7 @@ link, default on), `show` (override any of `title`, `author`,
 for feeds marked serial), `maxEpisodes` (how many the sync keeps,
 default 100).
 
-**Display:** `pagination`, `pageParam`, `showInfo` (the show header; on for list and latest),
+**Display:** `share`, `shareNetworks`, `shareParam`, `pagination`, `pageParam`, `showInfo` (the show header; on for list and latest),
 `thumbs` (artwork on each row), `notes` (show notes, default on),
 `download` (a download link per episode), `search` (default: on when
 there's more than one page), `pageSize` (10), `moreLink`, `surface`,
@@ -439,7 +441,34 @@ there's more than one page), `pageSize` (10), `moreLink`, `surface`,
 **Text:** `kicker`, `byLabel`, `subscribeLabel`, `latestLabel`,
 `moreHeading`, `playLabel`, `pauseLabel`, `notesLabel`, `downloadLabel`,
 `moreLabel`, `statusFormat`, `searchLabel`, `seasonLabel`, `allSeasonsLabel`,
-`emptyText`, `noMatchText`, `typeLabels` (`{ trailer, bonus }` badges).
+`emptyText`, `noMatchText`, `typeLabels` (`{ trailer, bonus }` badges),
+`shareLabel`, `sharedLabel`, `playFromLabel`, `copyLabel`, `copiedLabel`,
+`shareMoreLabel`, `startAtLabel`.
+
+**Sharing one episode:** every episode on the `list` and `latest`
+layouts gets a Share button (`share: false` turns it off; `share: true`
+adds it to `compact`). It opens a panel with the episode's own link and
+a Copy button, the phone's own share sheet ("More…", where the browser
+has one) and links for Facebook, X, Bluesky, Threads, Reddit, LinkedIn
+and Email (`shareNetworks: ['facebook', 'bluesky', 'email']` picks some,
+in that order). While that episode is playing, a **Start at 12:34** box
+adds the current moment to the link.
+
+The link is the podcast page plus `?episode=<slug>`, and `&t=<seconds>`
+for a moment: `/podcast?episode=ep-186-unhinged-wrapped-reassembled&t=754`.
+Slugs come from the title the way WordPress makes them; a repeated title
+gets `-2`. The episode number (`?episode=186`) and the feed guid work
+too, and `t` also takes `12:34` or `12m34s`. Opening a link puts that
+episode in the featured spot, marked "Shared episode", scrolls to it and,
+with `t`, waits on a **Play from 12:34** button (browsers don't allow
+audio to start without a click). `shareParam` changes the `episode` key.
+Links use `VITE_SITE_URL` as the domain when it's set.
+
+Link previews on Facebook, iMessage, Bluesky etc. show the podcast
+page's own title, description and image, not the episode's: the episode
+is a spot on that page, not a page of its own, and those sites don't run
+JavaScript. Give the podcast page a good `seo` title, description and
+share image.
 
 **Playback:** rows carry no `<audio>` until Play is pressed, so nothing
 downloads up front and a 100-episode page stays light. One player plays
