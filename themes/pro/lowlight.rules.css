@@ -1,0 +1,173 @@
+/* ============================================================
+   LOWLIGHT — module rules. Loaded unlayered, after the tokens and
+   before custom.css. Every selector starts with :root:root so it beats
+   the modules' own scoped styles; to change one for a site, copy its
+   selector into custom.css.
+   ============================================================ */
+
+/* The display face has one weight. Stop modules that ask for 600/700
+   from getting a smeared fake bold. */
+:root { font-synthesis: style; }
+
+/* ── Color cuts: each kind of section is its own flat field ── */
+:root:root .section--surface { background: var(--bg); }
+
+:root:root .section:has(.gal) {
+  --bg: var(--cut-accent); --surface: var(--cut-accent); --text-muted: var(--cut-dark);
+  --label-color: var(--cut-dark); --highlight-color: var(--cut-light);
+  background: var(--cut-accent);
+}
+:root:root .section:has(.quote-grid),
+:root:root .section:has(.team-grid) {
+  --bg: var(--cut-main); --text-muted: var(--cut-dark);
+  --label-color: var(--cut-dark); --highlight-color: var(--cut-light);
+  background: var(--cut-main);
+}
+:root:root .section:has(.stat-row) { background: var(--cut-dark); }
+
+/* ── Headings: big, left, sentence case ── */
+:root:root .section-head { max-width: 62rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+:root:root .section-head.is-center { margin-inline: 0; text-align: left; }
+:root:root .section-head p:not(.eyebrow) { font-size: 1.2rem; max-width: 46ch; }
+:root:root .h-title { font-size: clamp(2.1rem, 5.6vw, 5rem); text-wrap: balance; overflow-wrap: break-word; }
+:root:root .eyebrow { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+:root:root p, :root:root li { text-wrap: pretty; }
+
+/* ── Nav: a strip of the same paper as the title card ── */
+:root:root #main-nav { background: var(--cut-main); border-bottom: 0; }
+:root:root .nav-link { opacity: 1; }
+:root:root .nav-logo { font-size: 1.35rem; }
+
+/* ── Scissor cuts ── */
+:root:root .btn:not(.btn--link) { clip-path: polygon(0 9%, 97% 0, 100% 90%, 3% 100%); }
+:root:root .btn:hover { transform: rotate(-1.5deg) scale(1.03); }
+:root:root .btn--link { font-weight: 700; border-bottom-width: 3px; }
+/* an outline button would lose its edges to the cut, so fill it instead */
+:root:root .btn--ghost { background: var(--cut-light); border-color: var(--cut-light); color: var(--cut-dark); }
+:root:root .btn--ghost:hover { background: var(--cut-dark); border-color: var(--cut-dark); color: var(--cut-light); }
+/* clip-path also clips the focus ring: square up while focused */
+:root:root .btn:focus-visible, :root:root .gal-item:focus-within { clip-path: none; }
+
+:root:root .hero-media img,
+:root:root .feat-row-media img,
+:root:root .td-feature,
+:root:root .map-embed { border: 0; clip-path: polygon(1% 2%, 98% 0, 100% 97%, 2% 100%); }
+
+/* ── hero (base module) ── */
+:root:root .hero.hero .hero-title { letter-spacing: -0.025em; line-height: 0.98; }
+:root:root .hero--minimal, :root:root .hero--center, :root:root .hero--stacked { background: var(--cut-main); }
+:root:root .hero--minimal .hero-copy.hero-copy, :root:root .hero--center .hero-copy.hero-copy { max-width: 68rem; }
+:root:root .hero--minimal .hero-title.hero-title,
+:root:root .hero--center .hero-title.hero-title { font-size: clamp(2.6rem, 8vw, 7.5rem); }
+:root:root .hero--minimal .hero-inner.hero-inner { padding-block: calc(var(--nav-height) + 3rem) 4rem; }
+:root:root .hero--minimal .eyebrow, :root:root .hero--center .eyebrow, :root:root .hero--stacked .eyebrow { color: var(--cut-dark); }
+:root:root .hero--minimal .hero-sub, :root:root .hero--center .hero-sub, :root:root .hero--stacked .hero-sub { color: var(--cut-dark); font-weight: 600; }
+
+/* ── features ── */
+:root:root .feat-grid { gap: 2.5rem; }
+:root:root .card.feat-card, :root:root .card.feat-pcard {
+  background: none; border: 0; border-top: 6px solid var(--text); padding: 1.4rem 0 0;
+}
+:root:root .feat-card:hover { transform: none; }
+:root:root .feat-title { font-family: var(--font-body); font-weight: 700; letter-spacing: 0; font-size: 1.75rem; line-height: 1.15; }
+:root:root .feat-card .muted { font-size: 1.1rem; }
+:root:root .feat-icon { font-size: 3.25rem; line-height: 1; color: var(--cut-pop); }
+:root:root .feat-icon-img { width: 100%; max-width: 12rem; height: 9rem; object-position: left bottom; }
+:root:root .feat-icon, :root:root .feat-icon-img { transform-origin: 30% 80%; animation: ll-jog 1.4s steps(2) infinite; }
+:root:root .feat-card:nth-child(2n) :is(.feat-icon, .feat-icon-img) { animation-delay: -0.5s; }
+@keyframes ll-jog { 50% { transform: rotate(1.8deg) translateY(3px); } }
+:root:root .tone-dark { --label-color: var(--cut-main); }
+
+/* ── gallery ── */
+:root:root .gal--grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.75rem; }
+:root:root .gal--grid .gal-item.gal-item { aspect-ratio: 4 / 5; }
+:root:root .gal-item { box-shadow: none; clip-path: polygon(2% 2%, 98% 0, 100% 97%, 0 100%); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+:root:root .gal-item:nth-child(3n + 2) { clip-path: polygon(0 0, 100% 2%, 98% 100%, 2% 98%); }
+:root:root .gal-item:nth-child(3n) { clip-path: polygon(1% 0, 97% 2%, 100% 99%, 0 97%); }
+:root:root .gal-item:hover { transform: rotate(-1.5deg) scale(1.02); }
+:root:root .gal-item:hover img { transform: none; }
+:root:root .gal-filter { justify-content: flex-start; margin-top: 0; }
+:root:root .gal-chip { font-size: 1rem; font-weight: 700; border-radius: 0; border: 3px solid var(--cut-dark); color: var(--cut-dark); }
+:root:root .gal-chip:hover { border-color: var(--cut-dark); background: var(--cut-light); }
+:root:root .gal-chip.is-active { background: var(--cut-dark); color: var(--cut-light); }
+
+/* ── testimonials: set like title cards ── */
+:root:root .quote-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 3rem; }
+:root:root .card.quote-card { background: none; border: 0; padding: 0; justify-content: space-between; }
+:root:root .quote-text { font-family: var(--font-display); font-style: normal; letter-spacing: -0.015em; line-height: 1.12; font-size: clamp(1.5rem, 2.3vw, 2.1rem); }
+:root:root .quote-text::before { color: inherit; font-size: 1em; margin: 0; }
+:root:root .quote-text::after { content: '”'; }
+:root:root .quote-card:only-child .quote-text { font-size: clamp(2rem, 6.2vw, 5.6rem); line-height: 1.03; }
+:root:root .quote-author, :root:root .quote-role { font-size: 1.1rem; letter-spacing: 0; text-transform: none; }
+
+/* ── stats ── */
+:root:root .stat-row { text-align: left; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+:root:root .stat { padding: 0; }
+:root:root .stat-value { color: var(--cut-main); font-size: clamp(2.4rem, 5vw, 4.25rem); }
+:root:root .stat-label { color: var(--cut-light); font-size: 1.1rem; letter-spacing: 0; text-transform: none; }
+
+/* ── cta ── */
+:root:root .cta-band { background: var(--cut-accent); color: var(--cut-dark); }
+:root:root .cta-band .h-title.h-title { color: inherit; max-width: 16ch; }
+:root:root .cta-text { opacity: 1; font-size: 1.2rem; font-weight: 600; }
+:root:root .cta-band .btn.btn { background: var(--cut-dark); border-color: var(--cut-dark); color: var(--cut-light); }
+
+/* ── faq ── */
+:root:root .faq-wrap { max-width: 62rem; }
+:root:root .faq-item { border-bottom: 0; border-top: 5px solid var(--text); }
+:root:root .faq-q { font-size: clamp(1.15rem, 2.2vw, 1.6rem); font-weight: 400; line-height: 1.2; }
+:root:root .faq-mark { font-size: 2.2rem; line-height: 1; color: var(--cut-pop); }
+:root:root .faq-a p { font-size: 1.1rem; max-width: 60ch; }
+
+/* ── tourDates (pro) ── */
+:root:root .td-narrow { max-width: var(--maxw); }
+:root:root .td-month { font-size: 1.1rem; letter-spacing: 0; text-transform: none; color: var(--text); border-bottom: 0; }
+:root:root .td-row { border-bottom: 0; border-top: 6px solid var(--text); padding-inline: 0.75rem; }
+:root:root .td-row:hover { background: var(--cut-main); }
+:root:root .td-row:hover .td-place, :root:root .td-row:hover .td-meta, :root:root .td-row:hover .td-note { color: var(--cut-dark); }
+:root:root .td-date { background: var(--cut-dark); color: var(--cut-light); clip-path: polygon(0 6%, 96% 0, 100% 95%, 4% 100%); }
+:root:root .td-mon, :root:root .td-dow { color: inherit; font-size: 0.85rem; letter-spacing: 0; text-transform: none; }
+:root:root .td-day { font-weight: 400; }
+:root:root .td-venue { font-weight: 400; font-size: clamp(1.15rem, 2vw, 1.5rem); line-height: 1.15; }
+:root:root .td-place, :root:root .td-meta, :root:root .td-note { font-size: 1.05rem; }
+:root:root .td-badge { border-radius: 0; border-width: 3px; font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+:root:root .td-badge.is-cancelled, :root:root .td-badge.is-postponed { border-color: var(--primary-2); color: var(--primary-2); }
+
+/* ── pricing ── */
+:root:root .card.price-card { border: 0; background: var(--surface); padding: 2.5rem 2rem; clip-path: polygon(1% 1%, 99% 0, 100% 99%, 0 100%); }
+:root:root .card.price-card.featured { background: var(--cut-main); --text-muted: var(--cut-dark); }
+:root:root .price-tag { position: static; transform: none; align-self: flex-start; border-radius: 0; font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+:root:root .price-value { font-weight: 400; }
+:root:root .price-features li { font-size: 1.05rem; }
+:root:root .card.price-card:focus-within { clip-path: none; }
+
+/* ── team ── */
+:root:root .team-grid { text-align: left; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+:root:root .team-photo { width: 100%; height: auto; aspect-ratio: 4 / 5; margin-inline: 0; border-radius: 0; background: var(--cut-accent); clip-path: polygon(3% 0, 100% 3%, 97% 100%, 0 97%); }
+:root:root .team-name { font-size: 1.4rem; }
+:root:root .team-role { color: var(--cut-dark); font-size: 1.05rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+:root:root .team-bio { font-size: 1.05rem; margin-inline: 0; max-width: 40ch; }
+
+/* ── menu, strip ── */
+:root:root .menu-group-name { font-size: 1.5rem; letter-spacing: -0.02em; text-transform: none; border-bottom: 6px solid var(--text); }
+:root:root .menu-item-name { font-family: var(--font-body); font-weight: 700; font-size: 1.2rem; }
+:root:root .menu-item-desc { font-size: 1.02rem; }
+:root:root .strip-list { font-size: 1.05rem; letter-spacing: 0; text-transform: none; }
+
+/* ── contact form ── */
+:root:root .cf-row.cf-row > label:not(.cf-check) { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+:root:root .cf-row.cf-row :is(input:not([type=checkbox]), textarea, select) { border: 3px solid var(--text); font-size: 1.1rem; }
+:root:root .cf-row.cf-row :is(input:not([type=checkbox]), textarea, select):focus { border-color: var(--text); background: #fff; }
+:root:root .cf-row.cf-row :is(input:not([type=checkbox]), select) { height: 3.2rem; }
+
+/* ── footer ── */
+:root:root .footer-logo { font-size: 1.8rem; }
+:root:root .footer-heading { font-size: 1.05rem; letter-spacing: 0; text-transform: none; opacity: 1; }
+:root:root .footer-link, :root:root .footer-addr, :root:root .footer-social a { font-size: 1rem; letter-spacing: 0; text-transform: none; opacity: 1; }
+:root:root .footer-blurb { opacity: 1; }
+:root:root .footer-bottom p { font-size: 0.95rem; letter-spacing: 0; opacity: 0.85; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .feat-icon, :root:root .feat-icon-img { animation: none; }
+  :root:root .btn:hover, :root:root .gal-item:hover { transform: none; }
+}

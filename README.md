@@ -40,6 +40,16 @@ this only exists in a project once you install it there.
   (link, copy, share sheet, social networks, "start at" a moment).
   Episodes are saved at build time by `podcast/sync.mjs`, so they're in
   the prerendered HTML. See below.
+- **`lowlight` theme** (`themes/pro/lowlight.css`): a cut-paper title
+  sequence in flat pink, orange-red and green with chunky lettering, for
+  films, events and music. Restyles every module. See below.
+- **`titleCard` module** (`modules/pro/TitleCardModule.vue`): an animated
+  title hero. Letters drop in one at a time, and one of them can be a
+  moving shape. See below.
+- **`ticker` module** (`modules/pro/TickerModule.vue`): a band of short
+  lines running across the page, with a pause button.
+- **`billingBlock` module** (`modules/pro/BillingBlockModule.vue`): one
+  very big line over the credits, as a grid or packed like a poster.
 - **Section motion** (`components/pro/SectionMotion.vue`) — every
   top-level page section reveals as it scrolls into view, with optional
   item stagger and full-screen-height sections. Applies to all modules
@@ -55,8 +65,8 @@ From inside this repo:
 ```
 node install.mjs /path/to/your-lodestar-project
 ```
-That copies `modules/pro/` and `components/pro/` into the target project's
-`src/`. No further wiring needed — Lodestar's `modules/registry.js` and
+That copies `modules/pro/`, `components/pro/` and `themes/pro/` into the target
+project's `src/`. No further wiring needed — Lodestar's `modules/registry.js` and
 `App.vue` each check for these via `import.meta.glob` and pick them up
 automatically once they exist.
 
@@ -66,12 +76,74 @@ time:
 git clone <this repo url> /tmp/lodestar-pro
 cp -r /tmp/lodestar-pro/modules/pro     your-project/src/modules/pro
 cp -r /tmp/lodestar-pro/components/pro  your-project/src/components/pro
+cp -r /tmp/lodestar-pro/themes/pro      your-project/src/themes/pro
 ```
 
 (If you'd rather track this as a git submodule instead of a one-time copy,
 that works too — add it at, say, `.lodestar-pro/` in the project, then
 symlink or copy the two folders in from there. A plain copy is simpler for
 a one-person shop and avoids submodule footguns, so that's the default here.)
+
+## The lowlight theme
+
+```js
+// src/config/site.js
+export const theme = 'lowlight'
+
+// src/config/motion.js: sections wipe in along a slanted edge
+enabled: true,
+effect:  'cut',
+```
+
+Needs a LodeStar project with `scripts/theme-files.mjs` (after 0.6.0); the
+installer says so if it's missing. The new modules work in any theme and any
+version this package supports, using that theme's own colors.
+
+- **Colors** are tokens. Change `--cut-main`, `--cut-accent`, `--cut-light`,
+  `--cut-dark` and `--cut-pop` in `overrides.css` or the Theme tool. Text on
+  the first three is `--cut-dark`, so keep them light enough to read.
+- **Section colors** follow the module: gallery on accent, testimonials and
+  team on main, stats on dark, everything else on light.
+- **Module rules** are in `lowlight.rules.css`. To change one for a site, copy
+  its selector, `:root:root` included, into `custom.css`.
+- **Example:** `examples/lowlight/` has the demo home page and its art.
+
+### titleCard
+
+```js
+{ module: 'titleCard', props: {
+    title:    'L[O]W\nLIGHT',   // \n breaks the line; [ ] marks the moving letter
+    heading:  'Lowlight',       // for search engines and screen readers
+    mark:     'eye',            // eye | sun | record
+    beam:     true,             // light sweeping from the mark (default: on for eye)
+    scene:    'peaks',          // peaks | waves | city | none
+    // image: 'still.jpg',      // a photo in place of the scene
+    tone:     'main',           // main | accent | light | dark
+    subtitle: 'Every night the lamp goes out.',
+    primaryCta: { label: 'Get tickets', href: 'https://…' }, // or to: '/page'
+}}
+```
+
+The title sizes itself to the width. One or two short words per line works
+best. With no `[ ]` it's all letters. It's the page's `h1`, so use one per page.
+
+### ticker
+
+```js
+{ module: 'ticker', props: { items: ['Keep the log', 'Count the stairs'], tone: 'dark', speed: 70 } }
+```
+
+### billingBlock
+
+```js
+{ module: 'billingBlock', props: {
+    title: 'March 12', variant: 'grid',   // grid | poster
+    credits: [{ role: 'Starring', name: ['Tobias Rook', 'Wren Adeyemi'] }],
+}}
+```
+
+All movement stops for visitors with reduced motion set, and the title card
+and ticker each have a pause button.
 
 ## Using it
 
@@ -789,7 +861,7 @@ project's `src/config/motion.js`:
 ```js
 export const motion = {
   enabled:    true,       // reveal sections as they scroll into view
-  effect:     'rise',     // 'rise' | 'fade' | 'scale' | 'slide'
+  effect:     'rise',     // 'rise' | 'fade' | 'scale' | 'slide' | 'cut'
   fullHeight: false,      // separate switch — sections at least one screen tall
   stagger:    ['features', 'stats', 'pricing'],  // or true for every supported module
   staggerSelectors: {},   // item selectors for your own modules, e.g. { logos: '.logo' }

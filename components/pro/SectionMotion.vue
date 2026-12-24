@@ -11,7 +11,7 @@
 //
 //   export const motion = {
 //     enabled:    true,          // reveal sections as they scroll into view
-//     effect:     'rise',        // 'rise' | 'fade' | 'scale' | 'slide'
+//     effect:     'rise',        // 'rise' | 'fade' | 'scale' | 'slide' | 'cut'
 //     fullHeight: false,         // separate switch — sections at least one screen tall
 //     stagger:    ['features', 'stats', 'pricing'],  // modules whose items cascade in
 //   }
@@ -50,7 +50,7 @@ const DEFAULTS = {
   stagger: [], staggerSelectors: {},
   duration: 750, distance: 36, staggerDelay: 90,
 }
-const EFFECTS = ['rise', 'fade', 'scale', 'slide']
+const EFFECTS = ['rise', 'fade', 'scale', 'slide', 'cut']
 
 const cfg = computed(() => {
   const o = props.override && typeof props.override === 'object' ? props.override : {}
@@ -77,12 +77,14 @@ const effect = computed(() => EFFECTS.includes(cfg.value.effect) ? cfg.value.eff
 
 const root = ref(null)
 const pending = ref(false)
+const cutting = ref(false) // 'cut' only: the clip stays until the wipe is done
 const hasItems = ref(false)
 
 const classes = computed(() => ({
   [`fx-${effect.value}`]: animate.value,
   'is-full': fullHeight.value,
   'is-pending': pending.value,
+  'is-cutting': cutting.value,
   'has-stagger': hasItems.value,
 }))
 const vars = computed(() => animate.value ? {
@@ -92,6 +94,7 @@ const vars = computed(() => animate.value ? {
 } : null)
 
 let io = null
+let cutTimer = null
 
 onMounted(() => {
   if (!animate.value || !root.value) return
@@ -116,16 +119,18 @@ onMounted(() => {
   }
 
   pending.value = true
+  cutting.value = effect.value === 'cut'
   io = new IntersectionObserver((entries) => {
     if (entries.some(e => e.isIntersecting)) {
       pending.value = false
+      if (cutting.value) cutTimer = setTimeout(() => { cutting.value = false }, cfg.value.duration + 100)
       io.disconnect(); io = null
     }
   }, { rootMargin: '0px 0px -12% 0px' })
   io.observe(root.value)
 })
 
-onUnmounted(() => { io?.disconnect() })
+onUnmounted(() => { io?.disconnect(); clearTimeout(cutTimer) })
 </script>
 
 <style>
@@ -145,6 +150,13 @@ onUnmounted(() => { io?.disconnect() })
 .ls-motion.is-pending { opacity: 0; }
 .ls-motion.is-pending:not(.has-stagger) { transform: var(--ls-from); }
 
+/* cut: the section wipes in from the bottom along a slanted edge, like
+   the next shot. No fade. The clip is dropped once the wipe is over, so
+   nothing inside a revealed section can get clipped by it. */
+.ls-motion.fx-cut { transition: clip-path var(--ls-dur, 750ms) cubic-bezier(.7, 0, .2, 1); }
+.ls-motion.fx-cut.is-cutting { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+.ls-motion.fx-cut.is-pending { opacity: 1; clip-path: polygon(0 min(70%, 60svh), 100% min(35%, 25svh), 100% 100%, 0 100%); }
+
 /* Staggered sections: the section fades, its items carry the movement. */
 .ls-motion-item {
   transition:
@@ -162,6 +174,6 @@ onUnmounted(() => { io?.disconnect() })
 .ls-motion.is-full > .hero { display: flex; flex-direction: column; justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ls-motion, .ls-motion-item { transition: none !important; opacity: 1 !important; transform: none !important; }
+  .ls-motion, .ls-motion-item { clip-path: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
 }
 </style>

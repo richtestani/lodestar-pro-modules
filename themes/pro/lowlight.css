@@ -1,0 +1,55 @@
+/* LOWLIGHT — film / events / music. A cut-paper title sequence: flat
+   color fields, chunky lettering, nothing quite square.
+   Fonts: Dela Gothic One (display), Familjen Grotesk (body).
+   These are the tokens; lowlight.rules.css next to this file restyles
+   the modules. */
+:root {
+  --bg:         #ffe9ec;
+  --surface:    #ffd6df;
+  --surface-2:  #0b3d2e;
+  --text:       #0b3d2e;
+  --text-muted: #2f5a4c;
+  --primary:    #0b3d2e;
+  --primary-2:  #b81f0a;
+  --on-primary: #ffe9ec;
+  --border:     rgba(11, 61, 46, 0.28);
+  --on-dark:    #ffe9ec;
+  --label-color:     #b81f0a;
+  --highlight-color: #b81f0a;
+  --footer-accent:   #ff7fa6;
+
+  /* The four paper colors. titleCard, ticker and billingBlock pick one
+     with `tone`, and the section color cuts use them too. Text on main,
+     accent and light is --cut-dark, so keep those three light enough. */
+  --cut-main:   #ff7fa6;
+  --cut-accent: #ff7256;
+  --cut-light:  #ffe9ec;
+  --cut-dark:   #0b3d2e;
+  --cut-pop:    #d92a12;
+
+  --font-display: 'Dela Gothic One', Impact, sans-serif;
+  --font-body:    'Familjen Grotesk', system-ui, sans-serif;
+  --font-accent:  'Familjen Grotesk', system-ui, sans-serif;
+  --font-mono:    'Familjen Grotesk', system-ui, sans-serif;
+
+  --radius:      0px;
+  --maxw:        1296px;
+  --nav-height:  80px;
+  --section-pad: clamp(3.5rem, 7vw, 6.5rem);
+  --shadow:      none;
+  --shadow-lg:   none;
+
+  --display-weight:   400;
+  --display-tracking: -0.02em;
+  --display-leading:  1.02;
+  --btn-case:     none;
+  --btn-tracking: 0;
+  --btn-size:     1.1rem;
+  --btn-pad:      0.95rem 2.1rem;
+  --nav-link-case:     none;
+  --nav-link-tracking: 0;
+  --nav-link-size:     1.05rem;
+  --nav-link-weight:   700;
+  --logo-weight:   400;
+  --logo-tracking: -0.02em;
+}

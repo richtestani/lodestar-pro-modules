@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Copies this package's modules/pro and components/pro into a target
+// Copies this package's modules/pro, components/pro and themes/pro into a target
 // lodestar project. Usage, from inside this repo:
 //   node install.mjs /path/to/your-lodestar-project
 import fs from 'node:fs'
@@ -46,11 +46,14 @@ try {
 // impossible: whatever's there after this is only what we just copied.
 const destModules    = path.join(target, 'src/modules/pro')
 const destComponents = path.join(target, 'src/components/pro')
+const destThemes     = path.join(target, 'src/themes/pro')
 fs.rmSync(destModules, { recursive: true, force: true })
 fs.rmSync(destComponents, { recursive: true, force: true })
+fs.rmSync(destThemes, { recursive: true, force: true })
 
 fs.cpSync(path.join(HERE, 'modules/pro'), destModules, { recursive: true })
 fs.cpSync(path.join(HERE, 'components/pro'), destComponents, { recursive: true })
+fs.cpSync(path.join(HERE, 'themes/pro'), destThemes, { recursive: true })
 
 // Verify the copy actually landed byte-for-byte, rather than trusting that
 // cpSync silently succeeded — hash every file on both sides.
@@ -74,6 +77,7 @@ function verify(srcDir, destDir, label) {
 }
 const modulesOk    = verify(path.join(HERE, 'modules/pro'), destModules, 'modules/pro')
 const componentsOk = verify(path.join(HERE, 'components/pro'), destComponents, 'components/pro')
+const themesOk     = verify(path.join(HERE, 'themes/pro'), destThemes, 'themes/pro')
 
 // Section motion needs a base-repo hook that older projects don't have.
 // Check for the hook itself rather than a version number — it's the
@@ -82,11 +86,22 @@ const rendererPath = path.join(target, 'src/components/SectionRenderer.vue')
 const hasMotionHook = fs.existsSync(rendererPath) && fs.readFileSync(rendererPath, 'utf8').includes('pro/SectionMotion.vue')
 const hasMotionConfig = fs.existsSync(path.join(target, 'src/config/motion.js'))
 
-if (modulesOk && componentsOk) {
+// Pro themes need the base repo's theme lookup, same idea.
+const hasThemeHook = fs.existsSync(path.join(target, 'scripts/theme-files.mjs'))
+
+if (modulesOk && componentsOk && themesOk) {
   console.log(`✓ Installed lodestar-pro-modules v${MY_VERSION} into ${target} (verified byte-for-byte)`)
-  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast)`)
+  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, titleCard, ticker, billingBlock)`)
   console.log(`  src/components/pro/  (mega nav, section motion)`)
-  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment' or 'podcast' in homeSections, or set nav.style: 'mega' in site.config.js.`)
+  console.log(`  src/themes/pro/      (lowlight)`)
+  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment', 'podcast', 'titleCard', 'ticker' or 'billingBlock' in homeSections, or set nav.style: 'mega' in site.config.js.`)
+  if (hasThemeHook) {
+    console.log(`Theme: set theme = 'lowlight' in src/config/site.js.`)
+  } else {
+    console.warn(`\n! The lowlight theme is installed but this project can't find themes in src/themes/pro/ yet.`)
+    console.warn(`  Copy scripts/theme-files.mjs, scripts/vite-plugin-theme.mjs, scripts/launch-check/ and scripts/toolbox/`)
+    console.warn(`  from the current lodestar repo. The modules work without it.`)
+  }
   if (!hasMotionHook || !hasMotionConfig) {
     console.warn(`\n! Section motion is installed but this project predates the base hook it needs:`)
     if (!hasMotionHook)   console.warn(`  - src/components/SectionRenderer.vue doesn't pick up components/pro/SectionMotion.vue`)

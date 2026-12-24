@@ -12,6 +12,23 @@ will silently do nothing.
 
 ## [Unreleased]
 
+### Added
+- **`lowlight` theme**, the first theme in this package: a cut-paper title
+  sequence for films, events and music. Installs into `src/themes/pro/`.
+  Needs a LodeStar with pro theme support (after 0.6.0).
+- **`titleCard` module**: an animated title hero that fits its lettering to
+  the width, with an optional moving letter (`eye`, `sun`, `record`), a
+  sweeping beam, and drawn scenes or a photo.
+- **`ticker` module**: a running band of short lines.
+- **`billingBlock` module**: poster credits, as a grid or packed and centered.
+- **Section motion: `effect: 'cut'`** wipes each section in along a slanted
+  edge.
+- `examples/lowlight/`: a demo home page and its art.
+
+### Changed
+- `install.mjs` also copies `themes/pro/`, and warns when the project is too
+  old to use it.
+
 ## [0.12.0] — 2026-12-13
 
 ### Added

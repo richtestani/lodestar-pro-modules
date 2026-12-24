@@ -1,0 +1,26 @@
+/* The four paper colors for titleCard, ticker and billingBlock.
+   The lowlight theme sets the --cut-* tokens; in any other theme they
+   fall back to that theme's own colors. */
+.cut-tone {
+  --c-main:   var(--cut-main, var(--primary));
+  --c-accent: var(--cut-accent, var(--primary-2));
+  --c-light:  var(--cut-light, var(--bg));
+  --c-dark:   var(--cut-dark, var(--surface-2));
+  --c-pop:    var(--cut-pop, var(--primary-2));
+  background: var(--c-bg); color: var(--c-ink);
+}
+.cut-tone--main   { --c-bg: var(--c-main);   --c-ink: var(--cut-dark, var(--on-primary)); --c-beam: var(--cut-light, color-mix(in srgb, var(--c-main) 78%, white)); --c-shape: var(--c-accent); }
+.cut-tone--accent { --c-bg: var(--c-accent); --c-ink: var(--cut-dark, var(--on-primary)); --c-beam: var(--cut-light, color-mix(in srgb, var(--c-accent) 78%, white)); --c-shape: var(--c-main); }
+.cut-tone--light  { --c-bg: var(--c-light);  --c-ink: var(--cut-dark, var(--text));       --c-beam: color-mix(in srgb, var(--c-main) 55%, var(--c-light)); --c-shape: var(--c-accent); }
+.cut-tone--dark   { --c-bg: var(--c-dark);   --c-ink: var(--cut-main, var(--on-dark, #f3f4f6)); --c-beam: color-mix(in srgb, var(--c-dark) 80%, white); --c-shape: color-mix(in srgb, var(--c-dark) 90%, white); --c-sep: var(--c-accent); }
+
+/* buttons take the section's ink, whatever the theme's button color is */
+.cut-tone .btn.cut-btn { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-bg); }
+.cut-tone .btn.cut-btn--plain { background: transparent; border-color: transparent; color: var(--c-ink); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.3em; padding-inline: 0.5rem; clip-path: none; }
+.cut-tone .btn:focus-visible, .cut-tone button:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; }
+
+.cut-toggle {
+  width: 2.75rem; height: 2.75rem; display: grid; place-items: center; padding: 0; flex: none;
+  border: 0; background: none; color: inherit; cursor: pointer;
+}
+.cut-toggle svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }

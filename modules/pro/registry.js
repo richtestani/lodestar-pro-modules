@@ -12,6 +12,9 @@ import UntangleModule  from './UntangleModule.vue'
 import ChartHeroModule from './ChartHeroModule.vue'
 import AssessmentModule from './AssessmentModule.vue'
 import PodcastModule    from './PodcastModule.vue'
+import TitleCardModule  from './TitleCardModule.vue'
+import TickerModule     from './TickerModule.vue'
+import BillingBlockModule from './BillingBlockModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -21,4 +24,7 @@ export const proModuleRegistry = {
   chartHero: ChartHeroModule,
   assessment: AssessmentModule,
   podcast:    PodcastModule,
+  titleCard:    TitleCardModule,
+  ticker:       TickerModule,
+  billingBlock: BillingBlockModule,
 }
