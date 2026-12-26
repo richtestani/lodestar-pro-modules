@@ -1,0 +1,62 @@
+/* SOLARA — the future as the 1970s drew it. White sets and night skies,
+   wide squared-off lettering, and five colored lines that run through
+   everything. Pictures do the rest, so give it good ones.
+   Fonts: Michroma (display), Outfit (body).
+   These are the tokens; solara.rules.css next to this file restyles the
+   modules. */
+:root {
+  --bg:         #edeff1;
+  --surface:    #ffffff;
+  --surface-2:  #0d0f17;
+  --text:       #14171f;
+  --text-muted: #454c58;
+  --primary:    #14171f;
+  --primary-2:  #b42d18;
+  --on-primary: #ffffff;
+  --border:     #cdd1d8;
+  --on-dark:    #ffffff;
+  --label-color:     #b42d18;
+  --highlight-color: #b42d18;
+  --footer-accent:   #f2b53f;
+
+  /* The five lines, outside to inside. supergraphic and ribbon use them. */
+  --stripe-1: #17858f;
+  --stripe-2: #9c1f45;
+  --stripe-3: #d2341f;
+  --stripe-4: #ee7a22;
+  --stripe-5: #f2b53f;
+  --stripe-glint: #fff3dc;
+
+  /* titleCard, ticker and billingBlock */
+  --cut-main:   #f2b53f;
+  --cut-accent: #ee7a22;
+  --cut-light:  #edeff1;
+  --cut-dark:   #0d0f17;
+  --cut-pop:    #d2341f;
+
+  --font-display: 'Michroma', 'Eurostile Extended', 'Microgramma', 'Arial', sans-serif;
+  --font-body:    'Outfit', 'Century Gothic', system-ui, sans-serif;
+  --font-accent:  'Michroma', 'Eurostile Extended', 'Arial', sans-serif;
+  --font-mono:    'Outfit', 'Century Gothic', system-ui, sans-serif;
+
+  --radius:      12px;
+  --maxw:        1392px;
+  --nav-height:  76px;
+  --section-pad: clamp(3.75rem, 8vw, 7.75rem);
+  --shadow:      none;
+  --shadow-lg:   none;
+
+  --display-weight:   400;
+  --display-tracking: -0.02em;
+  --display-leading:  1.18;
+  --btn-case:     none;
+  --btn-tracking: 0;
+  --btn-size:     1.05rem;
+  --btn-pad:      0.85rem 1.8rem;
+  --nav-link-case:     none;
+  --nav-link-tracking: 0;
+  --nav-link-size:     1.05rem;
+  --nav-link-weight:   500;
+  --logo-weight:   400;
+  --logo-tracking: 0;
+}

@@ -16,6 +16,14 @@ will silently do nothing.
 - **`lowlight` theme**, the first theme in this package: a cut-paper title
   sequence for films, events and music. Installs into `src/themes/pro/`.
   Needs a LodeStar with pro theme support (after 0.6.0).
+- **`solara` theme**: a 1970s vision of the future, with five colored lines
+  running through the page, wide space-age lettering, and night and white
+  sections built around big pictures.
+- **`supergraphic` module**: a hero whose title is spelled by five parallel
+  lines, which run in from the left and on down the page. Full A–Z and 0–9.
+- **`ribbon` module**: wraps any sections in the same lines, measured to fit
+  and drawn on as they scroll into view.
+- `examples/solara/`: a demo home page and its images.
 - **`titleCard` module**: an animated title hero that fits its lettering to
   the width, with an optional moving letter (`eye`, `sun`, `record`), a
   sweeping beam, and drawn scenes or a photo.

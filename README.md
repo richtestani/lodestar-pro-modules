@@ -43,6 +43,13 @@ this only exists in a project once you install it there.
 - **`lowlight` theme** (`themes/pro/lowlight.css`): a cut-paper title
   sequence in flat pink, orange-red and green with chunky lettering, for
   films, events and music. Restyles every module. See below.
+- **`solara` theme** (`themes/pro/solara.css`): the future as the 1970s drew
+  it. Five colored lines run through the page over white sets and night
+  skies, with wide space-age lettering. See below.
+- **`supergraphic` module** (`modules/pro/SupergraphicModule.vue`): a hero
+  whose title is spelled by the five lines. See below.
+- **`ribbon` module** (`modules/pro/RibbonModule.vue`): the same lines,
+  running around any sections you put inside it. See below.
 - **`titleCard` module** (`modules/pro/TitleCardModule.vue`): an animated
   title hero. Letters drop in one at a time, and one of them can be a
   moving shape. See below.
@@ -83,6 +90,67 @@ cp -r /tmp/lodestar-pro/themes/pro      your-project/src/themes/pro
 that works too — add it at, say, `.lodestar-pro/` in the project, then
 symlink or copy the two folders in from there. A plain copy is simpler for
 a one-person shop and avoids submodule footguns, so that's the default here.)
+
+## The solara theme
+
+```js
+// src/config/site.js
+export const theme = 'solara'
+```
+
+Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
+
+- **Pictures carry this one.** Give `supergraphic` and `parallax` big, wide
+  photos. A `features` section whose items use photos as their `icon` becomes a
+  wall of screens; with three, the first is large and the others stack beside it.
+- **The lines** are `--stripe-1` to `--stripe-5`, outside to inside. Change them
+  in `overrides.css` or the Theme tool and every line on the site follows.
+- **Night sections:** `tourDates`, `stats` and `cta` are dark, everything else
+  is light. Interior pages with a `minimal` hero get the lines along its foot.
+- **Module rules** are in `solara.rules.css`. To change one for a site, copy its
+  selector, `:root:root` included, into `custom.css`.
+- **Example:** `examples/solara/` has the demo home page and its five images.
+
+### supergraphic
+
+```js
+{ module: 'supergraphic', props: {
+    title:    'Solara',          // A–Z, 0–9 and - + . ! '    \n for a second line
+    heading:  'Solara Resort',   // for search engines and screen readers (default: title)
+    image:    'solara-hero.jpg', // its bottom edge stays in view
+    imageAlt: 'Glass domes on still water at dusk',
+    focus:    '60%',             // what to keep in view on phones, left to right
+    subtitle: 'A weekend under glass.',
+    primaryCta: { label: 'Reserve a stay', to: '/contact' },
+    // lead: false, tail: false  // no lines running in, or on down the page
+}}
+```
+
+Four to eight letters a line looks best. The lines run into the first letter
+and leave from the last one, wherever that letter can let them go. It's the
+page's `h1`, so use one per page.
+
+### ribbon
+
+```js
+// straight after a supergraphic: turns its lines out to the left
+{ module: 'ribbon', props: { from: 'top' } },
+
+// around some sections: in from the left, down the side, back out at the bottom
+{ module: 'ribbon', props: { sections: [
+    { module: 'tourDates', id: 'shows', props: { … } },
+    { module: 'testimonials', props: { … } },
+]}},
+```
+
+`sections` takes the same entries as `homeSections`, `id` and `motion`
+included. The lines measure themselves to whatever is inside and draw on when
+they scroll into view, and the sections make room for them. `to: 'bottom'`
+carries on into whatever comes next, so another ribbon with `from: 'top'` can
+pick it up.
+
+With reduced motion set, everything is simply drawn and still. One pause
+button stops all the lines on the page.
 
 ## The lowlight theme
 

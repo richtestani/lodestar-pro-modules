@@ -15,6 +15,8 @@ import PodcastModule    from './PodcastModule.vue'
 import TitleCardModule  from './TitleCardModule.vue'
 import TickerModule     from './TickerModule.vue'
 import BillingBlockModule from './BillingBlockModule.vue'
+import SupergraphicModule from './SupergraphicModule.vue'
+import RibbonModule     from './RibbonModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -27,4 +29,6 @@ export const proModuleRegistry = {
   titleCard:    TitleCardModule,
   ticker:       TickerModule,
   billingBlock: BillingBlockModule,
+  supergraphic: SupergraphicModule,
+  ribbon:       RibbonModule,
 }

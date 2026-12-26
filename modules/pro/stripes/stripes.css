@@ -1,0 +1,33 @@
+/* The five lines. The solara theme sets the --stripe-* tokens; any other
+   theme gets these colors unless it sets its own. */
+.st-lines { fill: none; overflow: visible; }
+.st-1 { stroke: var(--stripe-1, #17858f); }
+.st-2 { stroke: var(--stripe-2, #9c1f45); }
+.st-3 { stroke: var(--stripe-3, #d2341f); }
+.st-4 { stroke: var(--stripe-4, #ee7a22); }
+.st-5 { stroke: var(--stripe-5, #f2b53f); }
+
+/* drawing on: pathLength is 1, so one dash is the whole line. Finished
+   lines carry no dash at all. */
+.st-lane.is-waiting { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.st-lane.is-drawing { animation: st-draw var(--st-dur, 3s) cubic-bezier(.5, 0, .2, 1) var(--st-delay, 0s) backwards; }
+@keyframes st-draw {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  to   { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+
+/* light running along the lines */
+.st-glint {
+  stroke: var(--stripe-glint, #fff3dc); stroke-linecap: round; opacity: .8;
+  stroke-dasharray: var(--st-dash, 90px) var(--st-gap, 1510px);
+  animation: st-run var(--st-speed, 7s) linear var(--st-delay, 0s) infinite;
+}
+@keyframes st-run { from { stroke-dashoffset: var(--st-run, 1600px); } to { stroke-dashoffset: 0; } }
+.st-glints { animation: st-on .6s var(--st-on, 0s) backwards; }
+@keyframes st-on { from { opacity: 0; } }
+.is-paused .st-glint { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-lane, .st-glint, .st-glints { animation: none !important; }
+  .st-glints { display: none; }
+}
