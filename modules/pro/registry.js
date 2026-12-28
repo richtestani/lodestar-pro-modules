@@ -17,6 +17,9 @@ import TickerModule     from './TickerModule.vue'
 import BillingBlockModule from './BillingBlockModule.vue'
 import SupergraphicModule from './SupergraphicModule.vue'
 import RibbonModule     from './RibbonModule.vue'
+import LightGridModule  from './LightGridModule.vue'
+import CircuitModule    from './CircuitModule.vue'
+import TerminalModule   from './TerminalModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -31,4 +34,7 @@ export const proModuleRegistry = {
   billingBlock: BillingBlockModule,
   supergraphic: SupergraphicModule,
   ribbon:       RibbonModule,
+  lightGrid:    LightGridModule,
+  circuit:      CircuitModule,
+  terminal:     TerminalModule,
 }

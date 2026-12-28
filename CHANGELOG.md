@@ -24,6 +24,17 @@ will silently do nothing.
 - **`ribbon` module**: wraps any sections in the same lines, measured to fit
   and drawn on as they scroll into view.
 - `examples/solara/`: a demo home page and its images.
+- **`vector` theme**: a retro future in black and amber, built on the LodeStar
+  logo. Docs and blog code blocks become green screens with a
+  blinking cursor.
+- **`lightGrid` module**: a hero with a centered logo over a grid floor
+  (`grid: false` leaves it out).
+  Running lights, a wireframe city and five lines are there to turn on.
+- **`circuit` module**: five thin lines that step across the page between
+  sections and draw on as they scroll in.
+- **`terminal` module**: a green screen that types out commands, with a copy
+  button.
+- `examples/vector/`: a demo home page, docs pages, settings and images.
 - **`titleCard` module**: an animated title hero that fits its lettering to
   the width, with an optional moving letter (`eye`, `sun`, `record`), a
   sweeping beam, and drawn scenes or a photo.
@@ -36,6 +47,8 @@ will silently do nothing.
 ### Changed
 - `install.mjs` also copies `themes/pro/`, and warns when the project is too
   old to use it.
+- `install.mjs` checks the project's `lodestar` version, not the site's own
+  `version`, so new sites no longer get a false "too old" warning.
 
 ## [0.12.0] — 2026-12-13
 

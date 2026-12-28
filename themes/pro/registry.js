@@ -17,4 +17,10 @@ export const PRO_THEMES = {
     fonts: 'https://fonts.googleapis.com/css2?family=Michroma&family=Outfit:wght@400;500;600;700&display=swap',
     recommended: ['supergraphic', 'ribbon', 'features', 'parallax', 'tourDates', 'testimonials', 'gallery'],
   },
+  vector: {
+    colors: { bg: 'warm black', text: 'soft white', 'surface-2': 'near black', primary: 'amber' },
+    label: 'retro future / software / docs (black and amber, centered, green-screen code)',
+    fonts: 'https://fonts.googleapis.com/css2?family=Bruno+Ace&family=IBM+Plex+Mono:wght@400;500&family=Saira:wght@400;500;600;700&display=swap',
+    recommended: ['lightGrid', 'features', 'terminal', 'stats', 'faq', 'cta'],
+  },
 }

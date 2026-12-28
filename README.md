@@ -50,6 +50,15 @@ this only exists in a project once you install it there.
   whose title is spelled by the five lines. See below.
 - **`ribbon` module** (`modules/pro/RibbonModule.vue`): the same lines,
   running around any sections you put inside it. See below.
+- **`vector` theme** (`themes/pro/vector.css`): the future as an early-80s
+  computer drew it. Black and amber on a center line, with green screens and a
+  blinking cursor for every code block. See below.
+- **`lightGrid` module** (`modules/pro/LightGridModule.vue`): a hero built
+  around a centered logo, over a grid floor. See below.
+- **`circuit` module** (`modules/pro/CircuitModule.vue`): five thin lines that
+  cross the page between two sections. See below.
+- **`terminal` module** (`modules/pro/TerminalModule.vue`): a green screen that
+  types out commands, with a copy button. See below.
 - **`titleCard` module** (`modules/pro/TitleCardModule.vue`): an animated
   title hero. Letters drop in one at a time, and one of them can be a
   moving shape. See below.
@@ -90,6 +99,74 @@ cp -r /tmp/lodestar-pro/themes/pro      your-project/src/themes/pro
 that works too — add it at, say, `.lodestar-pro/` in the project, then
 symlink or copy the two folders in from there. A plain copy is simpler for
 a one-person shop and avoids submodule footguns, so that's the default here.)
+
+## The vector theme
+
+```js
+// src/config/site.js
+export const theme = 'vector'
+```
+
+Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
+
+- **Two colors:** amber (`--primary`) on black, and green only where there's
+  computer text. Headings, features, stats, quotes and the call to action are
+  centered.
+- **The floor** is `--grid-line`. `--stripe-1` to `--stripe-5` are the logo's
+  amber fading to black; `circuit`, `ribbon` and `supergraphic` pick them up.
+- **Green screens:** `--crt-bg`, `--crt-ink` and `--crt-dim` color the
+  `terminal` module and every code block. For an amber monitor, set `--crt-ink`
+  to `#ffb84d` and `--crt-dim` to `#b07a2a` in `overrides.css`.
+- **Docs and blog posts:** code blocks get a waiting cursor and a status line
+  named after the language on the fence (`bash` reads "Terminal", `js` reads
+  "JavaScript"). There's nothing to add to the Markdown.
+- **Module rules** are in `vector.rules.css`. To change one for a site, copy its
+  selector, `:root:root` included, into `custom.css`.
+- **Example:** `examples/vector/` has the demo home page, brand, nav and footer
+  settings, four docs pages and the images.
+
+### lightGrid
+
+```js
+{ module: 'lightGrid', props: {
+    logo:     'lodestar-logo.svg', // without one, `title` is set in type
+    title:    'LodeStar',           // the logo's alt text
+    heading:  'LodeStar, a starter kit for client sites', // the page's h1, for search engines and screen readers
+    subtitle: 'One command, a whole site.',
+    primaryCta: { label: 'Read the docs', to: '/docs/getting-started' },
+    flare:    { x: 49.8, y: 75.2, tail: 23.7 }, // a star in the logo that catches the light
+    grid:     true,                 // the floor and horizon; false for a plain black hero
+    // lights: 4, city: true, lines: true  // off by default: lights running on the grid, a skyline, five lines behind the logo
+}}
+```
+
+`flare` is in percent of the logo image: `x` and `y` are the middle of the
+star, `tail` is where its long ray ends. Leave it out for a logo without one.
+In the vector theme, the small logo in the nav waits until the big one scrolls
+away (in browsers with scroll-driven animations; elsewhere it's always there).
+
+### circuit
+
+```js
+{ module: 'circuit', props: { go: 'down', at: 0.3 } } // go: down | up | flat; at: where it steps, 0 to 1
+```
+
+### terminal
+
+```js
+{ module: 'terminal', props: {
+    title: 'Three commands to a running site',
+    lines: [
+      { in: 'npm install' },
+      { in: 'npm run dev', out: 'Local: http://localhost:5173/' },
+    ],
+}}
+```
+
+`in` is typed and `out` is printed (a string or a list). The copy button takes
+only the commands. A `cta` goes under the screen.
+
+With reduced motion set, all three are drawn finished and still.
 
 ## The solara theme
 

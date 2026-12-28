@@ -33,8 +33,10 @@ function olderThan(v, min) {
 }
 try {
   const targetPkg = JSON.parse(fs.readFileSync(path.join(target, 'package.json'), 'utf8'))
-  if (targetPkg.version && olderThan(targetPkg.version, REQUIRED_LODESTAR)) {
-    console.warn(`! ${target}'s package.json is at v${targetPkg.version} — this package needs lodestar >= v${REQUIRED_LODESTAR}.`)
+  // `lodestar` is the kit's version (0.6.0 on); `version` is the site's own
+  const kit = targetPkg.lodestar || (targetPkg.version !== '0.1.0' && targetPkg.version)
+  if (kit && olderThan(kit, REQUIRED_LODESTAR)) {
+    console.warn(`! ${target} was made with LodeStar v${kit} — this package needs lodestar >= v${REQUIRED_LODESTAR}.`)
     console.warn(`  Installing anyway, but modules/registry.js and App.vue may predate the optional pickup this relies on.\n`)
   }
 } catch { /* no package.json / unreadable — skip the check, not worth failing over */ }
@@ -91,14 +93,14 @@ const hasThemeHook = fs.existsSync(path.join(target, 'scripts/theme-files.mjs'))
 
 if (modulesOk && componentsOk && themesOk) {
   console.log(`✓ Installed lodestar-pro-modules v${MY_VERSION} into ${target} (verified byte-for-byte)`)
-  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, titleCard, ticker, billingBlock, supergraphic, ribbon)`)
+  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, titleCard, ticker, billingBlock, supergraphic, ribbon, lightGrid, circuit, terminal)`)
   console.log(`  src/components/pro/  (mega nav, section motion)`)
-  console.log(`  src/themes/pro/      (lowlight, solara)`)
-  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment', 'podcast', 'titleCard', 'ticker', 'billingBlock', 'supergraphic' or 'ribbon' in homeSections, or set nav.style: 'mega' in site.config.js.`)
+  console.log(`  src/themes/pro/      (lowlight, solara, vector)`)
+  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment', 'podcast', 'titleCard', 'ticker', 'billingBlock', 'supergraphic', 'ribbon', 'lightGrid', 'circuit' or 'terminal' in homeSections, or set nav.style: 'mega' in site.config.js.`)
   if (hasThemeHook) {
-    console.log(`Theme: set theme = 'lowlight' or 'solara' in src/config/site.js.`)
+    console.log(`Theme: set theme = 'lowlight', 'solara' or 'vector' in src/config/site.js.`)
   } else {
-    console.warn(`\n! The lowlight and solara themes are installed but this project can't find themes in src/themes/pro/ yet.`)
+    console.warn(`\n! The lowlight, solara and vector themes are installed but this project can't find themes in src/themes/pro/ yet.`)
     console.warn(`  Copy scripts/theme-files.mjs, scripts/vite-plugin-theme.mjs, scripts/launch-check/ and scripts/toolbox/`)
     console.warn(`  from the current lodestar repo. The modules work without it.`)
   }
