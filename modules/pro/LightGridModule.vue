@@ -29,7 +29,7 @@
       <svg v-if="lines" class="lg-lines vx-lines" viewBox="0 0 1440 360" aria-hidden="true" focusable="false">
         <StripeLines :routes="ROUTES" :width="70" :radius="-70" :state="still ? 'done' : 'draw'" />
       </svg>
-      <div class="lg-logo">
+      <div ref="mark" class="lg-logo">
         <img v-if="logo" :src="asset(logo)" :srcset="srcset(logo) || undefined" sizes="(max-width: 1150px) 88vw, 1010px" :alt="title" fetchpriority="high" />
         <p v-else class="lg-word h-display" aria-hidden="true">{{ title }}</p>
         <span v-if="logo && flare" class="lg-flare" :style="flareVars" aria-hidden="true"><i /><b /></span>
@@ -94,6 +94,19 @@ const flareVars = computed(() => ({
 
 const root = ref(null), canvas = ref(null)
 let stop = () => {}
+
+// Marks the page once the big logo has scrolled under the nav, so a theme can
+// hold the small one back until then (vector does).
+const mark = ref(null)
+let markIo
+onMounted(() => {
+  const nav = document.getElementById('main-nav')?.offsetHeight || 0
+  markIo = new IntersectionObserver((e) => {
+    document.documentElement.toggleAttribute('data-past-logo', e.at(-1).intersectionRatio < 0.35)
+  }, { rootMargin: `-${nav}px 0px 0px`, threshold: [0, 0.35] })
+  markIo.observe(mark.value)
+})
+onUnmounted(() => { markIo?.disconnect(); document.documentElement.removeAttribute('data-past-logo') })
 onMounted(() => {
   const el = canvas.value, ctx = el?.getContext('2d')
   if (!ctx) return

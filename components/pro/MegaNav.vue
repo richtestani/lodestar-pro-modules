@@ -603,9 +603,11 @@ onUnmounted(() => {
     flex-direction: column; align-items: stretch; gap: 0;
     background: var(--mn-drawer-bg); border-left: 1px solid var(--mn-line);
     padding-top: calc(var(--nav-height) + 0.5rem);
-    transform: translateX(100%); transition: transform 0.3s ease; z-index: 300; overflow-y: auto;
+    /* closed, it stays in place and is clipped shut: parked off the right edge,
+       it let iPhones drag the whole page sideways */
+    clip-path: inset(0 0 0 100%); visibility: hidden; transition: clip-path 0.3s ease, visibility 0s 0.3s; z-index: 300; overflow-y: auto;
   }
-  .nav-links.open { transform: translateX(0); }
+  .nav-links.open { clip-path: inset(0); visibility: visible; transition: clip-path 0.3s ease; }
   .nav-link { width: 100%; height: auto; line-height: 1; padding: 1rem 1.5rem; border-bottom: 1px solid var(--mn-line); }
   .nav-item { flex-direction: column; align-items: stretch; border-bottom: 1px solid var(--mn-line); }
   .nav-item > .nav-link { border-bottom: none; }
@@ -622,7 +624,7 @@ onUnmounted(() => {
     box-shadow: none; border: none; border-radius: 0;
     background: color-mix(in srgb, var(--mn-bar-text) 5%, var(--mn-drawer-bg)); color: var(--mn-bar-text);
     padding: 0; gap: 0;
-    max-height: 0; overflow: hidden; opacity: 1; visibility: visible;
+    max-height: 0; overflow: hidden; opacity: 1; visibility: inherit;
     transition: max-height 0.25s ease;
   }
   .nav-panel-flat, .nav-panel-group-links { display: flex !important; flex-direction: column !important; max-width: none !important; }

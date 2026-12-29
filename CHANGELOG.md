@@ -50,6 +50,11 @@ will silently do nothing.
 - `install.mjs` checks the project's `lodestar` version, not the site's own
   `version`, so new sites no longer get a false "too old" warning.
 
+### Fixed
+- **`mega` nav: pages could slide sideways on phones.** The closed menu waited
+  just off the right edge, where iPhones can drag to it. It now stays on
+  screen, clipped shut.
+
 ## [0.12.0] — 2026-12-13
 
 ### Added

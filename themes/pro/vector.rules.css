@@ -43,10 +43,8 @@
 :root:root .nav-cta { font-size: 1rem; padding: 0.45rem 1.1rem; }
 :root:root .nav-burger span { background: var(--text); }
 /* over lightGrid the big logo is right there, so the small one waits until it scrolls away */
-@supports (animation-timeline: scroll()) {
-  :root:root:has(.lg-logo img) .nav-logo { animation: vector-logo linear both; animation-timeline: scroll(); animation-range: 18vh 42vh; }
-}
-@keyframes vector-logo { from { opacity: 0; visibility: hidden; } }
+:root:root .nav-logo { transition: opacity 0.35s, visibility 0.35s; }
+:root:root:not([data-past-logo]):has(.lg-logo img) .nav-logo { opacity: 0; visibility: hidden; }
 
 /* ── hero (base module) and Not Found ── */
 :root:root .hero--minimal, :root:root .hero--stacked, :root:root .hero--center.hero--center { background-color: var(--surface-2); }

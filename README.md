@@ -142,8 +142,8 @@ Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
 
 `flare` is in percent of the logo image: `x` and `y` are the middle of the
 star, `tail` is where its long ray ends. Leave it out for a logo without one.
-In the vector theme, the small logo in the nav waits until the big one scrolls
-away (in browsers with scroll-driven animations; elsewhere it's always there).
+In the vector theme, the small logo in the nav fades in once the big one has
+scrolled away.
 
 ### circuit
 
