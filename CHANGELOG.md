@@ -35,6 +35,13 @@ will silently do nothing.
 - **`terminal` module**: a green screen that types out commands, with a copy
   button.
 - `examples/vector/`: a demo home page, docs pages, settings and images.
+- **`concourse` theme**: the 1960s idea of the future, in white, sky and navy
+  with one orange stripe. The page opens by day and closes at night.
+- **`pavilion` module**: a hero with a ribbed white pavilion, palms and a
+  monorail that pulls in once. `night: true` turns the lights on.
+- **`beamway` module**: a monorail strip between sections. The train follows
+  the scroll.
+- `examples/concourse/`: a demo home page, settings and pictures.
 - **`titleCard` module**: an animated title hero that fits its lettering to
   the width, with an optional moving letter (`eye`, `sun`, `record`), a
   sweeping beam, and drawn scenes or a photo.

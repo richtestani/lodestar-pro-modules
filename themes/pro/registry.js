@@ -23,4 +23,10 @@ export const PRO_THEMES = {
     fonts: 'https://fonts.googleapis.com/css2?family=Bruno+Ace&family=IBM+Plex+Mono:wght@400;500&family=Saira:wght@400;500;600;700&display=swap',
     recommended: ['lightGrid', 'features', 'terminal', 'stats', 'faq', 'cta'],
   },
+  concourse: {
+    colors: { bg: 'white', text: 'navy', 'surface-2': 'night navy', primary: 'orange' },
+    label: '60s future / attractions / events / travel (white pavilion, monorail, day into night)',
+    fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Righteous&display=swap',
+    recommended: ['pavilion', 'features', 'beamway', 'pricing', 'faq', 'cta'],
+  },
 }

@@ -59,6 +59,13 @@ this only exists in a project once you install it there.
   cross the page between two sections. See below.
 - **`terminal` module** (`modules/pro/TerminalModule.vue`): a green screen that
   types out commands, with a copy button. See below.
+- **`concourse` theme** (`themes/pro/concourse.css`): the future as the 1960s
+  built it. A white ribbed pavilion, a monorail and a page that goes from day to
+  night. See below.
+- **`pavilion` module** (`modules/pro/PavilionModule.vue`): a hero with the
+  building, palms and a monorail that pulls in, by day or by night. See below.
+- **`beamway` module** (`modules/pro/BeamwayModule.vue`): a stretch of monorail
+  between two sections, driven by the scroll. See below.
 - **`titleCard` module** (`modules/pro/TitleCardModule.vue`): an animated
   title hero. Letters drop in one at a time, and one of them can be a
   moving shape. See below.
@@ -167,6 +174,53 @@ scrolled away.
 only the commands. A `cta` goes under the screen.
 
 With reduced motion set, all three are drawn finished and still.
+
+## The concourse theme
+
+```js
+// src/config/site.js
+export const theme = 'concourse'
+```
+
+Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
+
+- **Day into night:** the page opens under `--sky-top` and `--sky-low`, and the
+  `cta` and footer close it with stars over `--sky-low-night` and `--surface-2`.
+  Put a `cta` last to get the full effect.
+- **One accent:** the train's stripe, `--train-stripe`. Buttons use `--primary`,
+  a shade darker so white text is easy to read on it.
+- **The building** is `--concrete`, `--concrete-shade`, `--glass` and `--leaf`.
+- **Module rules** are in `concourse.rules.css`. To change one for a site, copy
+  its selector, `:root:root` included, into `custom.css`.
+- **Example:** `examples/concourse/` has the demo home page, nav and footer
+  settings, and three pictures.
+
+### pavilion
+
+```js
+{ module: 'pavilion', props: {
+    title:    'Spend a day in tomorrow',
+    subtitle: 'One line about the place.',
+    primaryCta:   { label: 'Get tickets', to: '/tickets' },
+    secondaryCta: { label: 'See what’s inside', to: '/#inside' },
+    // logo: 'logo.svg',  // from src/assets/images/, in place of the title
+    night: false,         // true: stars out, lights on
+    train: true,
+    palms: true,
+}}
+```
+
+The train arrives once and parks on the center line. Everything is drawn in
+SVG, so there are no images to replace.
+
+### beamway
+
+```js
+{ module: 'beamway', props: { ride: 'right', height: 'medium' } } // ride: right | left; height: small | medium
+```
+
+The train moves as the visitor scrolls and stops when they do. With reduced
+motion set, both trains are simply parked.
 
 ## The solara theme
 

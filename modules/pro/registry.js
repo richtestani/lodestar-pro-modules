@@ -20,6 +20,8 @@ import RibbonModule     from './RibbonModule.vue'
 import LightGridModule  from './LightGridModule.vue'
 import CircuitModule    from './CircuitModule.vue'
 import TerminalModule   from './TerminalModule.vue'
+import PavilionModule   from './PavilionModule.vue'
+import BeamwayModule    from './BeamwayModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -37,4 +39,6 @@ export const proModuleRegistry = {
   lightGrid:    LightGridModule,
   circuit:      CircuitModule,
   terminal:     TerminalModule,
+  pavilion:     PavilionModule,
+  beamway:      BeamwayModule,
 }

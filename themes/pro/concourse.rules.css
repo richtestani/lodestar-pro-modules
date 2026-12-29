@@ -1,0 +1,163 @@
+/* ============================================================
+   CONCOURSE — module and docs rules. Loaded unlayered, after the tokens
+   and before custom.css. Every selector starts with :root:root so it beats
+   the modules' own scoped styles; to change one for a site, copy its
+   selector into custom.css.
+   ============================================================ */
+
+/* Righteous has one weight. No smeared fake bold. */
+:root { font-synthesis: style; color-scheme: light; }
+:root:root ::selection { background: var(--sky-top); color: var(--text); }
+:root:root p { text-wrap: pretty; }
+/* set here as well as in the kit, so a page this is embedded in can't recolor it */
+:root:root body { color: var(--text); background: var(--bg); }
+
+/* ── Headings and labels: on the center line ── */
+:root:root .section-head { max-width: 46rem; margin: 0 auto clamp(2.25rem, 4.5vw, 3.75rem); text-align: center; }
+:root:root .section-head p:not(.eyebrow) { font-size: 1.2rem; max-width: 54ch; margin-inline: auto; }
+:root:root .h-title { font-size: clamp(1.9rem, 3.9vw, 3.1rem); text-wrap: balance; }
+:root:root .eyebrow { font-family: var(--font-body); font-size: 1.1rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root:root .rule { width: 4rem; height: 6px; border-radius: 3px; margin-inline: auto; opacity: 1; background: var(--train-stripe); }
+
+/* ── Buttons: rounded like the train's windows ── */
+:root:root .btn:not(.btn--link, .btn--ghost, .cut-btn) { background: var(--primary); color: var(--on-primary); border: 2px solid var(--primary); border-radius: 14px; transition: background 0.15s, border-color 0.15s; }
+:root:root .btn:not(.btn--link, .btn--ghost, .cut-btn):hover { opacity: 1; transform: none; background: #a83005; border-color: #a83005; }
+:root:root .btn--ghost { background: #fff; border: 2px solid var(--text); border-radius: 14px; color: var(--text); }
+:root:root .btn--ghost:hover { background: var(--text); border-color: var(--text); color: #fff; transform: none; }
+:root:root .pv .btn--ghost:not(:hover) { border-color: #fff; }
+
+/* ── Nav: white, with the train's stripe along the bottom ── */
+:root:root #main-nav { background: #fff; border-bottom: 4px solid var(--train-stripe); }
+:root:root .nav-logo-text { font-family: var(--font-display); font-size: 1.45rem; }
+:root:root .nav-link { opacity: 1; }
+:root:root .nav-link:is(:hover, .router-link-exact-active, .is-active) { color: var(--primary); }
+:root:root .nav-cta { font-size: 1.05rem; padding: 0.45rem 1.1rem; }
+@media (min-width: 1000px) { :root:root .nav--classic .nav-links { position: absolute; left: 50%; translate: -50%; } }
+
+/* ── hero (base module) and Not Found ── */
+:root:root .hero--minimal { background: linear-gradient(var(--sky-top), var(--sky-low)); color: var(--text); }
+:root:root .hero--minimal :is(.hero-title, .hero-sub, .eyebrow).hero-title, :root:root .hero--minimal .hero-sub { color: var(--text); }
+:root:root .nf-code { font-weight: 400; letter-spacing: 0; }
+:root:root .nf .rule { display: none; }
+:root:root .nf-links-label { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; text-transform: none; }
+
+/* ── Tinted sections: sky ── */
+:root:root .section--surface { background: #e2f3f5; }
+
+/* ── Cards ── */
+:root:root .card { background: #fff; border: 0; border-radius: var(--radius); }
+:root:root .feat-grid { gap: 3rem clamp(2rem, 4.5vw, 4.5rem); }
+:root:root .card.feat-card { align-items: center; text-align: center; padding: 0; background: none; border-radius: 0; }
+:root:root .card.feat-card:hover { transform: none; box-shadow: none; }
+:root:root .feat-card .feat-bullets { text-align: left; }
+:root:root .feat-title { font-size: 1.5rem; line-height: 1.25; }
+:root:root .feat-card .muted, :root:root .feat-row-text { font-size: 1.15rem; line-height: 1.55; }
+:root:root .feat-card .muted { max-width: 32ch; }
+:root:root .feat-icon-img { width: 8.5rem; height: 8.5rem; }
+:root:root .feat-icon { font-size: 2.5rem; }
+:root:root .feat-row--statement { grid-template-columns: minmax(0, 46rem); justify-content: center; gap: 1.5rem; text-align: center; }
+:root:root .feat-row--statement :is(p, h3) { margin-inline: auto; }
+:root:root .feat-row-media img { border-radius: var(--radius); }
+:root:root :is(.feat-statement-title, .feat-cards-title) { font-size: clamp(1.9rem, 4.2vw, 3.4rem); line-height: 1.12; letter-spacing: 0; text-wrap: balance; }
+:root:root .feat-stat-value { color: var(--primary); }
+
+/* ── stats ── */
+:root:root .stat-row { gap: 2.5rem 1.5rem; text-align: center; }
+:root:root .stat-value { font-weight: 400; font-size: clamp(2.75rem, 5.5vw, 4.5rem); color: var(--text); }
+:root:root .stat-label { font-size: 1.1rem; letter-spacing: 0; text-transform: none; }
+
+/* ── pricing ── */
+:root:root .price-grid { gap: 1.25rem; }
+:root:root .card.price-card { text-align: center; padding: 2.25rem 1.75rem 2rem; box-shadow: inset 0 0 0 2px var(--border); }
+:root:root .section--surface .card.price-card { box-shadow: none; }
+:root:root .card.price-card.featured { background: var(--surface-2); color: #fff; box-shadow: none; }
+:root:root .price-name { font-size: 1.5rem; }
+:root:root .price-amount { justify-content: center; }
+:root:root .price-value { font-weight: 400; font-size: 3.5rem; line-height: 1.1; color: var(--text); }
+:root:root .price-period { font-size: 1.05rem; }
+:root:root .price-features li { font-size: 1.1rem; line-height: 1.4; padding-left: 0; }
+:root:root .price-features li::before { content: none; }
+:root:root .featured :is(.price-value, .price-name) { color: #fff; }
+:root:root .featured :is(.price-features li, .price-period) { color: #d6e2f2; }
+:root:root .price-tag { background: #ffd98a; color: var(--text); font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 0.15rem 0.9rem; border-radius: 9px; top: -0.95rem; white-space: nowrap; }
+
+/* ── faq ── */
+:root:root .faq-wrap { max-width: var(--maxw); }
+:root:root .faq-list { max-width: 48rem; margin-inline: auto; border-top: 2px solid var(--border); }
+:root:root .faq-q { font-family: var(--font-body); font-size: clamp(1.15rem, 1.5vw, 1.3rem); font-weight: 600; line-height: 1.4; }
+:root:root .faq-q:hover, :root:root .faq-item.open .faq-q { color: var(--primary); }
+:root:root .faq-a p { font-size: 1.15rem; max-width: 62ch; }
+
+/* ── cta: nightfall. The page's last sky, running on into the footer ── */
+:root:root .cta-band {
+  color: #fff; text-align: center; padding-block: clamp(5rem, 11vw, 9.5rem);
+  background:
+    radial-gradient(1.6px 1.6px at 12% 22%, #fff 60%, transparent), radial-gradient(1.2px 1.2px at 27% 58%, #fff 60%, transparent),
+    radial-gradient(2px 2px at 41% 16%, #fff 60%, transparent), radial-gradient(1.2px 1.2px at 58% 74%, #fff 60%, transparent),
+    radial-gradient(1.8px 1.8px at 73% 30%, #fff 60%, transparent), radial-gradient(1.3px 1.3px at 88% 66%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 6% 82%, #fff 60%, transparent), radial-gradient(1px 1px at 95% 12%, #fff 60%, transparent),
+    linear-gradient(var(--sky-low-night), var(--surface-2) 88%);
+  background-size: 420px 260px, 380px 300px, 520px 340px, 460px 280px, 560px 360px, 340px 320px, 300px 240px, 610px 390px, auto;
+}
+:root:root .cta-band :is(.cta-inner, .container) { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+:root:root .cta-band .h-title { font-size: clamp(2.2rem, 5.2vw, 4.25rem); color: #fff; }
+:root:root .cta-text { font-size: 1.25rem; font-weight: 400; opacity: 1; margin-inline: auto; }
+:root:root .cta-band .btn.btn { background: #ffd98a; border-color: #ffd98a; color: var(--text); }
+:root:root .cta-band .btn.btn:hover { background: #fff; border-color: #fff; }
+
+/* ── testimonials, team, menu, gallery, strip, forms ── */
+:root:root .card.quote-card { background: none; padding: 0; text-align: center; }
+:root:root .quote-text { font-style: normal; font-size: 1.25rem; }
+:root:root .quote-author, :root:root .quote-role { font-size: 1.05rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root:root .team-role { font-size: 1.05rem; letter-spacing: 0; text-transform: none; }
+:root:root .menu-group-name { font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+:root:root .menu-item-name { font-family: var(--font-body); font-size: 1.15rem; }
+:root:root .menu-item-desc { font-size: 1.05rem; }
+:root:root .gal-chip { font-size: 1.05rem; letter-spacing: 0; text-transform: none; border-radius: 12px; }
+:root:root .strip-list { font-family: var(--font-body); font-size: 1.15rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root:root .td-month, :root:root .td-badge { letter-spacing: 0; text-transform: none; font-size: 1.05rem; }
+:root:root .cf-row.cf-row > label:not(.cf-check) { font-size: 1.1rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); }
+:root:root .cf-row.cf-row :is(input:not([type=checkbox]), textarea, select) { background: #fff; border: 2px solid #7690ad; border-radius: 12px; font-size: 1.1rem; }
+:root:root .cf-hint { font-size: 1rem; }
+
+/* ── blog and docs ── */
+:root:root .blog-meta, :root:root .post-step-label { font-family: var(--font-body); font-size: 1.05rem; letter-spacing: 0; text-transform: none; }
+:root:root .post-step-title { font-weight: 400; }
+:root:root .doc-layout { min-height: 80vh; }
+:root:root .doc-layout .row-layout { max-width: var(--maxw); margin-inline: auto; padding: clamp(2rem, 4.5vw, 4rem) clamp(1.25rem, 4vw, 3rem) 3rem; }
+@media (min-width: 769px) {
+  :root:root .doc-layout .row-layout__row { grid-template-columns: 15.5rem minmax(0, 1fr) !important; gap: clamp(2.5rem, 6vw, 5.5rem); }
+  :root:root .doc-layout .is-sticky { top: calc(var(--nav-height) + 2rem); max-height: calc(100vh - var(--nav-height) - 3rem); overflow-y: auto; }
+}
+@media (max-width: 768px) {
+  :root:root .doc-layout .row-layout__row { grid-template-columns: minmax(0, 1fr) !important; }
+  :root:root .doc-layout .scrollspy-nav { display: none; }
+}
+:root:root .page-nav__link { font-size: 1.1rem; font-weight: 500; border-radius: 12px; color: var(--text); padding: 0.45rem 0.85rem; }
+:root:root .page-nav__link--active { color: #fff; background: var(--text); }
+:root:root .scrollspy-nav { font-size: 1.05rem; gap: 0; }
+:root:root .scrollspy-nav__link { border-left: 3px solid var(--border); padding: 0.35rem 0.75rem 0.35rem 1rem; }
+:root:root .scrollspy-nav__link.is-active { border-left-color: var(--train-stripe); font-weight: 500; }
+:root:root .prose { max-width: 46rem; font-size: 1.2rem; line-height: 1.65; }
+:root:root .prose > * + * { margin-top: 1.2rem; }
+:root:root .prose h1 { font-size: clamp(2.2rem, 5vw, 3.75rem); margin-bottom: 1.25rem; }
+:root:root .prose h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); margin: 3.25rem 0 0.75rem; }
+:root:root .prose h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.3rem; margin: 2rem 0 0.5rem; }
+:root:root .prose :is(ul, ol) { padding-left: 1.5rem; }
+:root:root .prose li::marker { color: var(--primary); }
+:root:root .prose a { color: var(--primary); text-decoration: underline; text-underline-offset: 0.18em; }
+:root:root .prose a:hover { color: var(--text); }
+:root:root .prose blockquote { border: 0; border-radius: var(--radius); background: #e2f3f5; padding: 1.1rem 1.5rem; font-style: normal; }
+:root:root .prose table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 1.1rem; line-height: 1.45; }
+:root:root .prose th { text-align: left; font-weight: 600; border-bottom: 3px solid var(--train-stripe); padding: 0.5rem 1.5rem 0.5rem 0; }
+:root:root .prose td { vertical-align: top; border-bottom: 1px solid var(--border); padding: 0.65rem 1.5rem 0.65rem 0; }
+:root:root :is(.prose, .rich, .prose-block, .post-body) code:not(pre code) { font-size: 0.86em; color: var(--text); background: #e2f3f5; border-radius: 6px; padding: 0.1em 0.4em; overflow-wrap: anywhere; }
+:root:root :is(.prose, .post-body) pre { overflow-x: auto; margin-block: 1.5rem; padding: 1.25rem 1.5rem; border: 0; border-radius: var(--radius); background: var(--surface-2); color: #eaf3ff; font-family: var(--font-mono); font-size: 0.98rem; line-height: 1.65; }
+
+/* ── footer: the same night ── */
+:root:root #app-footer { background: var(--surface-2); color: #fff; border-top: 0; }
+:root:root .footer-logo { font-family: var(--font-display); font-size: 1.7rem; }
+:root:root .footer-heading { font-size: 1.15rem; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; }
+:root:root .footer-link, :root:root .footer-addr, :root:root .footer-social a { font-size: 1.1rem; letter-spacing: 0; text-transform: none; opacity: 0.92; }
+:root:root .footer-blurb { font-size: 1.1rem; opacity: 0.92; }
+:root:root .footer-bottom p { font-size: 1rem; letter-spacing: 0; opacity: 0.88; }
