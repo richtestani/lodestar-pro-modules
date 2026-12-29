@@ -1,0 +1,14 @@
+/* The inks poster.js prints with. A theme sets the tokens; the fallbacks are
+   the concourse theme's own. */
+.k-paper { fill: var(--ink-paper, #fbf6e6); }
+.k-ink   { fill: var(--ink-black, #14171d); }
+.k-hot   { fill: var(--ink-hot, #e2321f); }
+.k-hot2  { fill: var(--ink-hot-shade, #9f1b18); }
+.k-sun   { fill: var(--ink-sun, #fbd24e); }
+.k-glass { fill: var(--ink-glass, #cfeeea); }
+.k-skin  { fill: var(--ink-skin, #f2b98c); }
+.k-line  { fill: none; stroke: var(--ink-paper, #fbf6e6); }
+/* set by each scene: its ground, and two tints of it for distant things */
+.k-ground { fill: var(--k-ground); }
+.k-far    { fill: var(--k-far); }
+.k-far2   { fill: var(--k-far-2); }

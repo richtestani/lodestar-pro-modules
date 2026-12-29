@@ -4,7 +4,7 @@ export const nav = {
   sticky: true,
   logo:   { display: 'inline' },
   links: [
-    { label: 'Inside', to: '/#inside' },
+    { label: 'Rides', to: '/#rides' },
     { label: 'Tickets', to: '/#tickets' },
     { label: 'Questions', to: '/#questions' },
   ],

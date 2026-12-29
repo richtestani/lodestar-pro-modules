@@ -12,38 +12,38 @@
 
 export const homePage = {
   slug: '', name: 'Home', view: 'home', seo: {
-    title:       'Meridian Center. A museum of the future.',
-    description: 'Ride the monorail, sit under the dome and see how the 1960s thought today would look. Open every day but Tuesday.',
+    title:       'Meridian Center. A museum of tomorrow.',
+    description: 'Rides, shows and rooms from the future we were promised. Open every day but Tuesday.',
   },
 }
 
 export const homeSections = [
 
-  { module: 'pavilion', props: {
-      title:    'Spend a day in tomorrow',
-      subtitle: 'A museum of the future, the way it looked in 1964. The monorail stops at the front door.',
+  { module: 'highway', props: {
+      kicker:   'See tomorrow from the driver’s seat',
+      title:    'Take the high road',
+      subtitle: 'Meridian Center is a museum of the future, the way 1964 pictured it. You can ride in most of it.',
       primaryCta:   { label: 'Get tickets', to: '/#tickets' },
-      secondaryCta: { label: 'See what’s inside', to: '/#inside' },
-      night: false, // true: stars out, lights on
+      secondaryCta: { label: 'See the rides', to: '/#rides' },
   }},
 
-  { module: 'features', id: 'inside', props: {
-      title:   'Three things to do before lunch',
+  { module: 'features', id: 'rides', props: {
+      title:   'Pick a direction',
       surface: false,
       items: [
-        { icon: 'concourse-train.svg',  title: 'Ride the loop',      text: 'Twelve minutes around the grounds, on a beam 20 feet up. Sit in the nose if you’re early.' },
-        { icon: 'concourse-dome.svg',   title: 'Sit under the dome', text: 'A new show on the hour, projected across all 320 panels.' },
-        { icon: 'concourse-planet.svg', title: 'Leave the planet',   text: 'Strap in for launch, then walk through a moon base built for a family of four.' },
+        { icon: 'concourse-launch.svg', title: 'Straight up',    text: 'Strap in, count down, and see the coast from 90 miles overhead.' },
+        { icon: 'concourse-deep.svg',   title: 'Way down',       text: 'Six seats, one big window and whatever swims past it.' },
+        { icon: 'concourse-house.svg',  title: 'Home by dinner', text: 'Walk through a house that turns to follow the sun. The kitchen still works.' },
       ],
   }},
 
-  { module: 'beamway', props: { ride: 'right' } },
+  { module: 'flyover', props: { ride: 'right' } },
 
   { module: 'pricing', id: 'tickets', props: {
       title: 'Tickets',
       tiers: [
-        { name: 'Afternoon', price: '$14', features: ['In from 2 p.m.', 'All exhibits', 'One monorail ride'], cta: { label: 'Choose afternoon', to: '/#tickets' } },
-        { name: 'All day',   price: '$22', featured: true, features: ['In from 9 a.m.', 'All exhibits and dome shows', 'Ride as often as you like'], cta: { label: 'Choose all day', to: '/#tickets' } },
+        { name: 'Afternoon', price: '$14', features: ['In from 2 p.m.', 'Every exhibit', 'One ride of your choice'], cta: { label: 'Choose afternoon', to: '/#tickets' } },
+        { name: 'All day',   price: '$22', featured: true, features: ['In from 9 a.m.', 'Every exhibit', 'Every ride, twice if you like'], cta: { label: 'Choose all day', to: '/#tickets' } },
         { name: 'Family',    price: '$64', features: ['Two adults, up to three kids', 'Everything in all day', 'Free parking'], cta: { label: 'Choose family', to: '/#tickets' } },
       ],
   }},
@@ -51,16 +51,16 @@ export const homeSections = [
   { module: 'faq', id: 'questions', props: {
       title: 'Before you come',
       items: [
-        { q: 'When are you open?', a: '9 a.m. to 9 p.m. every day but Tuesday. The last monorail leaves at 8:45.' },
-        { q: 'How long should we plan for?', a: 'Four hours covers the exhibits, one dome show and lunch. Most families stay for the lights at sunset.' },
-        { q: 'Is it wheelchair accessible?', a: 'Yes. Every building is step-free, and each train has space for two wheelchairs.' },
-        { q: 'Can we bring food?', a: 'Yes. There are picnic tables under the beam, on the shady side of the pavilion.' },
+        { q: 'When are you open?', a: '9 a.m. to 9 p.m. every day but Tuesday. The last ride leaves at 8:45.' },
+        { q: 'How long should we plan for?', a: 'Four hours covers the exhibits, two rides and lunch.' },
+        { q: 'Is it wheelchair accessible?', a: 'Yes. Every building is step-free, and each ride has a car you can roll into.' },
+        { q: 'Can we bring food?', a: 'Yes. There are picnic tables on the terrace, under the road.' },
       ],
   }},
 
   { module: 'cta', props: {
-      title: 'Stay for the lights',
-      text:  'The pavilion lights up at sunset, and the last train goes around in the dark.',
+      title: 'Tomorrow opens at nine',
+      text:  'Buy online and walk straight in.',
       cta:   { label: 'Get tickets', to: '/#tickets' },
   }},
 

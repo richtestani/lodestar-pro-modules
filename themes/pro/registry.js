@@ -24,9 +24,9 @@ export const PRO_THEMES = {
     recommended: ['lightGrid', 'features', 'terminal', 'stats', 'faq', 'cta'],
   },
   concourse: {
-    colors: { bg: 'white', text: 'navy', 'surface-2': 'night navy', primary: 'orange' },
-    label: '60s future / attractions / events / travel (white pavilion, monorail, day into night)',
-    fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Righteous&display=swap',
-    recommended: ['pavilion', 'features', 'beamway', 'pricing', 'faq', 'cta'],
+    colors: { bg: 'poster paper', text: 'ink', 'surface-2': 'ink', primary: 'signal red' },
+    label: '60s travel poster / attractions / events / travel (flat inks, fast italics, a road in the sky)',
+    fonts: 'https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Racing+Sans+One&display=swap',
+    recommended: ['highway', 'features', 'flyover', 'pricing', 'faq', 'cta'],
   },
 }

@@ -93,10 +93,10 @@ const hasThemeHook = fs.existsSync(path.join(target, 'scripts/theme-files.mjs'))
 
 if (modulesOk && componentsOk && themesOk) {
   console.log(`✓ Installed lodestar-pro-modules v${MY_VERSION} into ${target} (verified byte-for-byte)`)
-  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, titleCard, ticker, billingBlock, supergraphic, ribbon, lightGrid, circuit, terminal, pavilion, beamway)`)
+  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, titleCard, ticker, billingBlock, supergraphic, ribbon, lightGrid, circuit, terminal, highway, flyover)`)
   console.log(`  src/components/pro/  (mega nav, section motion)`)
   console.log(`  src/themes/pro/      (lowlight, solara, vector, concourse)`)
-  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment', 'podcast', 'titleCard', 'ticker', 'billingBlock', 'supergraphic', 'ribbon', 'lightGrid', 'circuit', 'terminal', 'pavilion' or 'beamway' in homeSections, or set nav.style: 'mega' in site.config.js.`)
+  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment', 'podcast', 'titleCard', 'ticker', 'billingBlock', 'supergraphic', 'ribbon', 'lightGrid', 'circuit', 'terminal', 'highway' or 'flyover' in homeSections, or set nav.style: 'mega' in site.config.js.`)
   if (hasThemeHook) {
     console.log(`Theme: set theme = 'lowlight', 'solara', 'vector' or 'concourse' in src/config/site.js.`)
   } else {

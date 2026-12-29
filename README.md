@@ -59,13 +59,12 @@ this only exists in a project once you install it there.
   cross the page between two sections. See below.
 - **`terminal` module** (`modules/pro/TerminalModule.vue`): a green screen that
   types out commands, with a copy button. See below.
-- **`concourse` theme** (`themes/pro/concourse.css`): the future as the 1960s
-  built it. A white ribbed pavilion, a monorail and a page that goes from day to
-  night. See below.
-- **`pavilion` module** (`modules/pro/PavilionModule.vue`): a hero with the
-  building, palms and a monorail that pulls in, by day or by night. See below.
-- **`beamway` module** (`modules/pro/BeamwayModule.vue`): a stretch of monorail
-  between two sections, driven by the scroll. See below.
+- **`concourse` theme** (`themes/pro/concourse.css`): tomorrow, as a 1960s
+  travel poster sold it. Flat inks, dry-brush shadows and fast italics. See below.
+- **`highway` module** (`modules/pro/HighwayModule.vue`): a poster for a hero,
+  with a bubble car coming down a road in the sky. See below.
+- **`flyover` module** (`modules/pro/FlyoverModule.vue`): a stretch of the same
+  road between two sections, driven by the scroll. See below.
 - **`titleCard` module** (`modules/pro/TitleCardModule.vue`): an animated
   title hero. Letters drop in one at a time, and one of them can be a
   moving shape. See below.
@@ -184,43 +183,45 @@ export const theme = 'concourse'
 
 Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
 
-- **Day into night:** the page opens under `--sky-top` and `--sky-low`, and the
-  `cta` and footer close it with stars over `--sky-low-night` and `--surface-2`.
-  Put a `cta` last to get the full effect.
-- **One accent:** the train's stripe, `--train-stripe`. Buttons use `--primary`,
-  a shade darker so white text is easy to read on it.
-- **The building** is `--concrete`, `--concrete-shade`, `--glass` and `--leaf`.
+- **The inks:** `--ink-paper`, `--ink-black`, `--ink-hot`, `--ink-hot-shade`,
+  `--ink-sun`, `--ink-glass` and `--ink-skin` color all the drawn art. Change
+  `--ink-hot` and its shade, and the car, the art and the accents follow.
+- **The grounds:** each part of the page has one flat color, like a row of
+  prints. `--poster-ground` is the hero, `--strip-ground` is `flyover`, pricing
+  and tinted sections. `--poster-far` and `--strip-far` (and `-2`) are tints for
+  things in the distance.
+- **Feature icons are prints:** an image used as a `features` icon shows as a
+  poster, 4 wide by 5 tall. For small icons, use a character instead.
+- **Pricing cards are ticket stubs**, and the `cta` gets a crowd standing on it.
 - **Module rules** are in `concourse.rules.css`. To change one for a site, copy
   its selector, `:root:root` included, into `custom.css`.
 - **Example:** `examples/concourse/` has the demo home page, nav and footer
-  settings, and three pictures.
+  settings, and three posters.
 
-### pavilion
+### highway
 
 ```js
-{ module: 'pavilion', props: {
-    title:    'Spend a day in tomorrow',
+{ module: 'highway', props: {
+    kicker:   'See tomorrow from the driver’s seat', // optional
+    title:    'Take the high road',
     subtitle: 'One line about the place.',
     primaryCta:   { label: 'Get tickets', to: '/tickets' },
-    secondaryCta: { label: 'See what’s inside', to: '/#inside' },
-    // logo: 'logo.svg',  // from src/assets/images/, in place of the title
-    night: false,         // true: stars out, lights on
-    train: true,
-    palms: true,
+    secondaryCta: { label: 'See the rides', to: '/#rides' },
+    car: true, // false leaves the road empty
 }}
 ```
 
-The train arrives once and parks on the center line. Everything is drawn in
-SVG, so there are no images to replace.
+Short titles work best: two to five words. The car drives in once and stops.
+The scene is SVG, drawn by `concourse/poster.js`, so there's no picture to load.
 
-### beamway
+### flyover
 
 ```js
-{ module: 'beamway', props: { ride: 'right', height: 'medium' } } // ride: right | left; height: small | medium
+{ module: 'flyover', props: { ride: 'right' } } // right | left
 ```
 
-The train moves as the visitor scrolls and stops when they do. With reduced
-motion set, both trains are simply parked.
+The car moves as the visitor scrolls and stops when they do. With reduced
+motion set, both cars are simply parked.
 
 ## The solara theme
 

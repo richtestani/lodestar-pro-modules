@@ -1,66 +1,69 @@
-/* CONCOURSE — the future as the 1960s built it: white concrete, sweeping
-   ribs, a monorail out front. The page starts under a daytime sky and ends
-   at night. White, sky and navy, and one orange stripe.
-   Fonts: Righteous (display), Jost (body).
+/* CONCOURSE — tomorrow, as a 1960s travel poster sold it. Flat inks on warm
+   paper, black shadows with a dry-brush edge, and lettering that leans into
+   the wind. Each part of the page has one ground color, like a row of prints.
+   Fonts: Racing Sans One (display), Barlow (body).
    These are the tokens; concourse.rules.css next to this file restyles the
    modules and the docs. */
 :root {
-  --bg:         #f8fbfc;
-  --surface:    #ffffff;
-  --surface-2:  #0f2347;
-  --text:       #12284a;
-  --text-muted: #47597a;
-  --primary:    #c93c08;
-  --primary-2:  #c93c08;
+  --bg:         #fbf6e6;
+  --surface:    #fffcf2;
+  --surface-2:  #14171d;
+  --text:       #14171d;
+  --text-muted: #4b4a45;
+  --primary:    #cc2816;
+  --primary-2:  #cc2816;
   --on-primary: #ffffff;
-  --border:     #c9dde4;
-  --on-dark:    #ffffff;
-  --label-color:     #1a6480;
-  --highlight-color: #c93c08;
-  --footer-accent:   #ffd98a;
+  --border:     #d9d0b4;
+  --on-dark:    #fbf6e6;
+  --label-color:     #0f655f;
+  --highlight-color: #cc2816;
+  --footer-accent:   #fbd24e;
 
   /* supergraphic, ribbon and circuit use these five */
-  --stripe-1: #0f2347;
-  --stripe-2: #1a6480;
-  --stripe-3: #58b9d1;
-  --stripe-4: #ffd98a;
-  --stripe-5: #e0480f;
+  --stripe-1: #14171d;
+  --stripe-2: #16807a;
+  --stripe-3: #a8d5dc;
+  --stripe-4: #fbd24e;
+  --stripe-5: #e2321f;
   --stripe-glint: #ffffff;
 
-  /* pavilion and beamway: the sky, the building, the train */
-  --sky-top:        #58b9d1;
-  --sky-low:        #e2f3f2;
-  --sky-top-night:  #0a1836;
-  --sky-low-night:  #2b5a86;
-  --concrete:       #ffffff;
-  --concrete-shade: #8fb0c2;
-  --glass:          #1d4a72;
-  --leaf:           #1f6b63;
-  --train:          #ffffff;
-  --train-shade:    #b9cdd6;
-  --train-stripe:   #e0480f;
-  --train-glass:    #16325c;
+  /* the inks highway and flyover print with */
+  --ink-paper:     #fbf6e6;
+  --ink-black:     #14171d;
+  --ink-hot:       #e2321f;
+  --ink-hot-shade: #9f1b18;
+  --ink-sun:       #fbd24e;
+  --ink-glass:     #cfeeea;
+  --ink-skin:      #f2b98c;
+  /* highway: its ground, and two tints of it for far-off things */
+  --poster-ground: #16807a;
+  --poster-far:    #3c9d95;
+  --poster-far-2:  #0d5c59;
+  /* flyover, and the tinted sections */
+  --strip-ground:  #a8d5dc;
+  --strip-far:     #8cc4cf;
+  --strip-far-2:   #4f97a8;
 
   /* lightGrid and terminal, if you use them here */
-  --grid-line: #58b9d1;
-  --city-line: #1a6480;
-  --crt-bg:    #0f2347;
-  --crt-ink:   #ffe3a8;
-  --crt-dim:   #9db4d6;
+  --grid-line: #16807a;
+  --city-line: #0d5c59;
+  --crt-bg:    #14171d;
+  --crt-ink:   #fbd24e;
+  --crt-dim:   #a8d5dc;
 
   /* titleCard, ticker and billingBlock */
-  --cut-main:   #58b9d1;
-  --cut-accent: #e0480f;
-  --cut-light:  #f8fbfc;
-  --cut-dark:   #0f2347;
-  --cut-pop:    #e0480f;
+  --cut-main:   #16807a;
+  --cut-accent: #e2321f;
+  --cut-light:  #fbf6e6;
+  --cut-dark:   #14171d;
+  --cut-pop:    #fbd24e;
 
-  --font-display: 'Righteous', 'Futura', 'Century Gothic', sans-serif;
-  --font-body:    'Jost', 'Futura', 'Century Gothic', system-ui, sans-serif;
-  --font-accent:  'Jost', 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --font-display: 'Racing Sans One', 'Arial Black', sans-serif;
+  --font-body:    'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  --font-accent:  'Barlow', 'Helvetica Neue', Arial, sans-serif;
   --font-mono:    ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --radius:      22px;
+  --radius:      0px;
   --maxw:        1280px;
   --nav-height:  74px;
   --section-pad: clamp(3.5rem, 7.5vw, 7rem);
@@ -69,11 +72,11 @@
 
   --display-weight:   400;
   --display-tracking: 0;
-  --display-leading:  1.12;
+  --display-leading:  1;
   --btn-case:     none;
   --btn-tracking: 0;
-  --btn-size:     1.05rem;
-  --btn-pad:      0.8rem 1.7rem;
+  --btn-size:     1.15rem;
+  --btn-pad:      0.8rem 1.9rem;
   --nav-link-case:     none;
   --nav-link-tracking: 0;
   --nav-link-size:     1.05rem;
@@ -82,8 +85,8 @@
   --logo-tracking: 0;
 
   /* read by the docs sidebar */
-  --accent:        #c93c08;
-  --accent-soft:   #e2f3f5;
-  --surface-hover: #e2f3f5;
-  --border-color:  #c9dde4;
+  --accent:        #cc2816;
+  --accent-soft:   #f3ebd0;
+  --surface-hover: #f3ebd0;
+  --border-color:  #d9d0b4;
 }
