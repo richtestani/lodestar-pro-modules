@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Copies this package's modules/pro, components/pro and themes/pro into a target
+// Copies this package's modules/pro and components/pro into a target
 // lodestar project. Usage, from inside this repo:
 //   node install.mjs /path/to/your-lodestar-project
+//
+// The Add-ons tool in a site's /__tools runs this same file.
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -41,6 +44,31 @@ try {
   }
 } catch { /* no package.json / unreadable — skip the check, not worth failing over */ }
 
+// The pro themes and the modules built for them moved to their own package,
+// lodestar-pro-themes. Installing this one removes the old copies, so a site
+// that uses them has to have that package first.
+const MOVED_THEMES = ['lowlight', 'solara', 'vector', 'concourse']
+const MOVED_MODULES = ['titleCard', 'ticker', 'billingBlock', 'supergraphic', 'ribbon', 'lightGrid', 'circuit', 'terminal', 'highway', 'flyover']
+function movedInUse() {
+  const cfg = path.join(target, 'src/config')
+  if (!fs.existsSync(cfg)) return []
+  const text = fs.readdirSync(cfg, { recursive: true }).filter(f => f.endsWith('.js'))
+    .map(f => fs.readFileSync(path.join(cfg, f), 'utf8')).join('\n')
+    .replace(/^\s*\/\/.*$/gm, '') // commented-out sections don't count
+  const theme = text.match(/export const theme\s*=\s*['"]([\w-]+)['"]/)?.[1]
+  const themes = MOVED_THEMES.filter(t => t === theme
+    && !['', 'pro-themes/'].some(d => fs.existsSync(path.join(target, 'src/themes', d, `${t}.css`))))
+  const modules = fs.existsSync(path.join(target, 'src/modules/pro-themes/registry.js')) ? []
+    : MOVED_MODULES.filter(m => new RegExp(`module["']?\\s*:\\s*["']${m}["']`).test(text))
+  return [...themes.map(t => `the ${t} theme`), ...modules.map(m => `the ${m} module`)]
+}
+const inUse = movedInUse()
+if (inUse.length) {
+  console.error(`✕ This site uses ${inUse.join(', ')}, now in lodestar-pro-themes.`)
+  console.error(`  Install lodestar-pro-themes first, then this package again. Nothing was changed.`)
+  process.exit(1)
+}
+
 // Remove any existing install first — a plain overwrite-in-place can leave
 // stale files behind (a previous version had different files, a manual
 // copy missed something, etc.), and has been the actual cause of at least
@@ -48,14 +76,13 @@ try {
 // impossible: whatever's there after this is only what we just copied.
 const destModules    = path.join(target, 'src/modules/pro')
 const destComponents = path.join(target, 'src/components/pro')
-const destThemes     = path.join(target, 'src/themes/pro')
+const destThemes     = path.join(target, 'src/themes/pro') // from before the themes moved out
 fs.rmSync(destModules, { recursive: true, force: true })
 fs.rmSync(destComponents, { recursive: true, force: true })
 fs.rmSync(destThemes, { recursive: true, force: true })
 
 fs.cpSync(path.join(HERE, 'modules/pro'), destModules, { recursive: true })
 fs.cpSync(path.join(HERE, 'components/pro'), destComponents, { recursive: true })
-fs.cpSync(path.join(HERE, 'themes/pro'), destThemes, { recursive: true })
 
 // Verify the copy actually landed byte-for-byte, rather than trusting that
 // cpSync silently succeeded — hash every file on both sides.
@@ -79,7 +106,11 @@ function verify(srcDir, destDir, label) {
 }
 const modulesOk    = verify(path.join(HERE, 'modules/pro'), destModules, 'modules/pro')
 const componentsOk = verify(path.join(HERE, 'components/pro'), destComponents, 'components/pro')
-const themesOk     = verify(path.join(HERE, 'themes/pro'), destThemes, 'themes/pro')
+
+// What's installed, for the Add-ons tool.
+const git = spawnSync('git', ['-C', HERE, 'rev-parse', 'HEAD'], { encoding: 'utf8' })
+fs.writeFileSync(path.join(destModules, 'pack.json'),
+  JSON.stringify({ name: 'lodestar-pro-modules', version: MY_VERSION, commit: git.status === 0 ? git.stdout.trim() : null, installed: new Date().toISOString() }, null, 2) + '\n')
 
 // Section motion needs a base-repo hook that older projects don't have.
 // Check for the hook itself rather than a version number — it's the
@@ -88,22 +119,11 @@ const rendererPath = path.join(target, 'src/components/SectionRenderer.vue')
 const hasMotionHook = fs.existsSync(rendererPath) && fs.readFileSync(rendererPath, 'utf8').includes('pro/SectionMotion.vue')
 const hasMotionConfig = fs.existsSync(path.join(target, 'src/config/motion.js'))
 
-// Pro themes need the base repo's theme lookup, same idea.
-const hasThemeHook = fs.existsSync(path.join(target, 'scripts/theme-files.mjs'))
-
-if (modulesOk && componentsOk && themesOk) {
+if (modulesOk && componentsOk) {
   console.log(`✓ Installed lodestar-pro-modules v${MY_VERSION} into ${target} (verified byte-for-byte)`)
-  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, titleCard, ticker, billingBlock, supergraphic, ribbon, lightGrid, circuit, terminal, highway, flyover)`)
+  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast)`)
   console.log(`  src/components/pro/  (mega nav, section motion)`)
-  console.log(`  src/themes/pro/      (lowlight, solara, vector, concourse)`)
-  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment', 'podcast', 'titleCard', 'ticker', 'billingBlock', 'supergraphic', 'ribbon', 'lightGrid', 'circuit', 'terminal', 'highway' or 'flyover' in homeSections, or set nav.style: 'mega' in site.config.js.`)
-  if (hasThemeHook) {
-    console.log(`Theme: set theme = 'lowlight', 'solara', 'vector' or 'concourse' in src/config/site.js.`)
-  } else {
-    console.warn(`\n! The lowlight, solara, vector and concourse themes are installed but this project can't find themes in src/themes/pro/ yet.`)
-    console.warn(`  Copy scripts/theme-files.mjs, scripts/vite-plugin-theme.mjs, scripts/launch-check/ and scripts/toolbox/`)
-    console.warn(`  from the current lodestar repo. The modules work without it.`)
-  }
+  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment' or 'podcast' in homeSections, or set nav.style: 'mega' in site.config.js.`)
   if (!hasMotionHook || !hasMotionConfig) {
     console.warn(`\n! Section motion is installed but this project predates the base hook it needs:`)
     if (!hasMotionHook)   console.warn(`  - src/components/SectionRenderer.vue doesn't pick up components/pro/SectionMotion.vue`)

@@ -40,38 +40,6 @@ this only exists in a project once you install it there.
   (link, copy, share sheet, social networks, "start at" a moment).
   Episodes are saved at build time by `podcast/sync.mjs`, so they're in
   the prerendered HTML. See below.
-- **`lowlight` theme** (`themes/pro/lowlight.css`): a cut-paper title
-  sequence in flat pink, orange-red and green with chunky lettering, for
-  films, events and music. Restyles every module. See below.
-- **`solara` theme** (`themes/pro/solara.css`): the future as the 1970s drew
-  it. Five colored lines run through the page over white sets and night
-  skies, with wide space-age lettering. See below.
-- **`supergraphic` module** (`modules/pro/SupergraphicModule.vue`): a hero
-  whose title is spelled by the five lines. See below.
-- **`ribbon` module** (`modules/pro/RibbonModule.vue`): the same lines,
-  running around any sections you put inside it. See below.
-- **`vector` theme** (`themes/pro/vector.css`): the future as an early-80s
-  computer drew it. Black and amber on a center line, with green screens and a
-  blinking cursor for every code block. See below.
-- **`lightGrid` module** (`modules/pro/LightGridModule.vue`): a hero built
-  around a centered logo, over a grid floor. See below.
-- **`circuit` module** (`modules/pro/CircuitModule.vue`): five thin lines that
-  cross the page between two sections. See below.
-- **`terminal` module** (`modules/pro/TerminalModule.vue`): a green screen that
-  types out commands, with a copy button. See below.
-- **`concourse` theme** (`themes/pro/concourse.css`): tomorrow, as a 1960s
-  travel poster sold it. Flat inks, dry-brush shadows and fast italics. See below.
-- **`highway` module** (`modules/pro/HighwayModule.vue`): a poster for a hero,
-  with a bubble car coming down a road in the sky. See below.
-- **`flyover` module** (`modules/pro/FlyoverModule.vue`): a stretch of the same
-  road between two sections, driven by the scroll. See below.
-- **`titleCard` module** (`modules/pro/TitleCardModule.vue`): an animated
-  title hero. Letters drop in one at a time, and one of them can be a
-  moving shape. See below.
-- **`ticker` module** (`modules/pro/TickerModule.vue`): a band of short
-  lines running across the page, with a pause button.
-- **`billingBlock` module** (`modules/pro/BillingBlockModule.vue`): one
-  very big line over the credits, as a grid or packed like a poster.
 - **Section motion** (`components/pro/SectionMotion.vue`) — every
   top-level page section reveals as it scrolls into view, with optional
   item stagger and full-screen-height sections. Applies to all modules
@@ -81,14 +49,20 @@ this only exists in a project once you install it there.
   desktop and an inline accordion in the mobile drawer. Eight built-in
   looks (`megaPreset`), each adjustable one option at a time. See below.
 
+The pro themes (lowlight, solara, vector and concourse) and the modules built
+for them are in their own package,
+[lodestar-pro-themes](https://github.com/richtestani/lodestar-pro-themes). The
+two install side by side. If a site already uses one of those themes, install
+that package before updating this one; the installer stops if you forget.
+
 ## Installing into a project
 
-From inside this repo:
+With `npm run dev` running in the site, open `/__tools`, go to **Add-ons** and
+press **Install**. Or, from inside this repo:
 ```
 node install.mjs /path/to/your-lodestar-project
 ```
-That copies `modules/pro/`, `components/pro/` and `themes/pro/` into the target
-project's `src/`. No further wiring needed — Lodestar's `modules/registry.js` and
+Both copy `modules/pro/` and `components/pro/` into the target project's `src/`. No further wiring needed — Lodestar's `modules/registry.js` and
 `App.vue` each check for these via `import.meta.glob` and pick them up
 automatically once they exist.
 
@@ -98,252 +72,12 @@ time:
 git clone <this repo url> /tmp/lodestar-pro
 cp -r /tmp/lodestar-pro/modules/pro     your-project/src/modules/pro
 cp -r /tmp/lodestar-pro/components/pro  your-project/src/components/pro
-cp -r /tmp/lodestar-pro/themes/pro      your-project/src/themes/pro
 ```
 
 (If you'd rather track this as a git submodule instead of a one-time copy,
 that works too — add it at, say, `.lodestar-pro/` in the project, then
 symlink or copy the two folders in from there. A plain copy is simpler for
 a one-person shop and avoids submodule footguns, so that's the default here.)
-
-## The vector theme
-
-```js
-// src/config/site.js
-export const theme = 'vector'
-```
-
-Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
-
-- **Two colors:** amber (`--primary`) on black, and green only where there's
-  computer text. Headings, features, stats, quotes and the call to action are
-  centered.
-- **The floor** is `--grid-line`. `--stripe-1` to `--stripe-5` are the logo's
-  amber fading to black; `circuit`, `ribbon` and `supergraphic` pick them up.
-- **Green screens:** `--crt-bg`, `--crt-ink` and `--crt-dim` color the
-  `terminal` module and every code block. For an amber monitor, set `--crt-ink`
-  to `#ffb84d` and `--crt-dim` to `#b07a2a` in `overrides.css`.
-- **Docs and blog posts:** code blocks get a waiting cursor and a status line
-  named after the language on the fence (`bash` reads "Terminal", `js` reads
-  "JavaScript"). There's nothing to add to the Markdown.
-- **Module rules** are in `vector.rules.css`. To change one for a site, copy its
-  selector, `:root:root` included, into `custom.css`.
-- **Example:** `examples/vector/` has the demo home page, brand, nav and footer
-  settings, four docs pages and the images.
-
-### lightGrid
-
-```js
-{ module: 'lightGrid', props: {
-    logo:     'lodestar-logo.svg', // without one, `title` is set in type
-    title:    'LodeStar',           // the logo's alt text
-    heading:  'LodeStar, a starter kit for client sites', // the page's h1, for search engines and screen readers
-    subtitle: 'One command, a whole site.',
-    primaryCta: { label: 'Read the docs', to: '/docs/getting-started' },
-    flare:    { x: 49.8, y: 75.2, tail: 23.7 }, // a star in the logo that catches the light
-    grid:     true,                 // the floor and horizon; false for a plain black hero
-    // lights: 4, city: true, lines: true  // off by default: lights running on the grid, a skyline, five lines behind the logo
-}}
-```
-
-`flare` is in percent of the logo image: `x` and `y` are the middle of the
-star, `tail` is where its long ray ends. Leave it out for a logo without one.
-In the vector theme, the small logo in the nav fades in once the big one has
-scrolled away.
-
-### circuit
-
-```js
-{ module: 'circuit', props: { go: 'down', at: 0.3 } } // go: down | up | flat; at: where it steps, 0 to 1
-```
-
-### terminal
-
-```js
-{ module: 'terminal', props: {
-    title: 'Three commands to a running site',
-    lines: [
-      { in: 'npm install' },
-      { in: 'npm run dev', out: 'Local: http://localhost:5173/' },
-    ],
-}}
-```
-
-`in` is typed and `out` is printed (a string or a list). The copy button takes
-only the commands. A `cta` goes under the screen.
-
-With reduced motion set, all three are drawn finished and still.
-
-## The concourse theme
-
-```js
-// src/config/site.js
-export const theme = 'concourse'
-```
-
-Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
-
-- **The inks:** `--ink-paper`, `--ink-black`, `--ink-hot`, `--ink-hot-shade`,
-  `--ink-sun`, `--ink-glass` and `--ink-skin` color all the drawn art. Change
-  `--ink-hot` and its shade, and the car, the art and the accents follow.
-- **The grounds:** each part of the page has one flat color, like a row of
-  prints. `--poster-ground` is the hero, `--strip-ground` is `flyover`, pricing
-  and tinted sections. `--poster-far` and `--strip-far` (and `-2`) are tints for
-  things in the distance.
-- **Feature icons are prints:** an image used as a `features` icon shows as a
-  poster, 4 wide by 5 tall. For small icons, use a character instead.
-- **Pricing cards are ticket stubs**, and the `cta` gets a crowd standing on it.
-- **Module rules** are in `concourse.rules.css`. To change one for a site, copy
-  its selector, `:root:root` included, into `custom.css`.
-- **Example:** `examples/concourse/` has the demo home page, nav and footer
-  settings, and three posters.
-
-### highway
-
-```js
-{ module: 'highway', props: {
-    kicker:   'See tomorrow from the driver’s seat', // optional
-    title:    'Take the high road',
-    subtitle: 'One line about the place.',
-    primaryCta:   { label: 'Get tickets', to: '/tickets' },
-    secondaryCta: { label: 'See the rides', to: '/#rides' },
-    car: true, // false leaves the road empty
-}}
-```
-
-Short titles work best: two to five words. The car drives in once and stops.
-The scene is SVG, drawn by `concourse/poster.js`, so there's no picture to load.
-
-### flyover
-
-```js
-{ module: 'flyover', props: { ride: 'right' } } // right | left
-```
-
-The car moves as the visitor scrolls and stops when they do. With reduced
-motion set, both cars are simply parked.
-
-## The solara theme
-
-```js
-// src/config/site.js
-export const theme = 'solara'
-```
-
-Needs the same LodeStar support as lowlight (`scripts/theme-files.mjs`).
-
-- **Pictures carry this one.** Give `supergraphic` and `parallax` big, wide
-  photos. A `features` section whose items use photos as their `icon` becomes a
-  wall of screens; with three, the first is large and the others stack beside it.
-- **The lines** are `--stripe-1` to `--stripe-5`, outside to inside. Change them
-  in `overrides.css` or the Theme tool and every line on the site follows.
-- **Night sections:** `tourDates`, `stats` and `cta` are dark, everything else
-  is light. Interior pages with a `minimal` hero get the lines along its foot.
-- **Module rules** are in `solara.rules.css`. To change one for a site, copy its
-  selector, `:root:root` included, into `custom.css`.
-- **Example:** `examples/solara/` has the demo home page and its five images.
-
-### supergraphic
-
-```js
-{ module: 'supergraphic', props: {
-    title:    'Solara',          // A–Z, 0–9 and - + . ! '    \n for a second line
-    heading:  'Solara Resort',   // for search engines and screen readers (default: title)
-    image:    'solara-hero.jpg', // its bottom edge stays in view
-    imageAlt: 'Glass domes on still water at dusk',
-    focus:    '60%',             // what to keep in view on phones, left to right
-    subtitle: 'A weekend under glass.',
-    primaryCta: { label: 'Reserve a stay', to: '/contact' },
-    // lead: false, tail: false  // no lines running in, or on down the page
-}}
-```
-
-Four to eight letters a line looks best. The lines run into the first letter
-and leave from the last one, wherever that letter can let them go. It's the
-page's `h1`, so use one per page.
-
-### ribbon
-
-```js
-// straight after a supergraphic: turns its lines out to the left
-{ module: 'ribbon', props: { from: 'top' } },
-
-// around some sections: in from the left, down the side, back out at the bottom
-{ module: 'ribbon', props: { sections: [
-    { module: 'tourDates', id: 'shows', props: { … } },
-    { module: 'testimonials', props: { … } },
-]}},
-```
-
-`sections` takes the same entries as `homeSections`, `id` and `motion`
-included. The lines measure themselves to whatever is inside and draw on when
-they scroll into view, and the sections make room for them. `to: 'bottom'`
-carries on into whatever comes next, so another ribbon with `from: 'top'` can
-pick it up.
-
-With reduced motion set, everything is simply drawn and still. One pause
-button stops all the lines on the page.
-
-## The lowlight theme
-
-```js
-// src/config/site.js
-export const theme = 'lowlight'
-
-// src/config/motion.js: sections wipe in along a slanted edge
-enabled: true,
-effect:  'cut',
-```
-
-Needs a LodeStar project with `scripts/theme-files.mjs` (after 0.6.0); the
-installer says so if it's missing. The new modules work in any theme and any
-version this package supports, using that theme's own colors.
-
-- **Colors** are tokens. Change `--cut-main`, `--cut-accent`, `--cut-light`,
-  `--cut-dark` and `--cut-pop` in `overrides.css` or the Theme tool. Text on
-  the first three is `--cut-dark`, so keep them light enough to read.
-- **Section colors** follow the module: gallery on accent, testimonials and
-  team on main, stats on dark, everything else on light.
-- **Module rules** are in `lowlight.rules.css`. To change one for a site, copy
-  its selector, `:root:root` included, into `custom.css`.
-- **Example:** `examples/lowlight/` has the demo home page and its art.
-
-### titleCard
-
-```js
-{ module: 'titleCard', props: {
-    title:    'L[O]W\nLIGHT',   // \n breaks the line; [ ] marks the moving letter
-    heading:  'Lowlight',       // for search engines and screen readers
-    mark:     'eye',            // eye | sun | record
-    beam:     true,             // light sweeping from the mark (default: on for eye)
-    scene:    'peaks',          // peaks | waves | city | none
-    // image: 'still.jpg',      // a photo in place of the scene
-    tone:     'main',           // main | accent | light | dark
-    subtitle: 'Every night the lamp goes out.',
-    primaryCta: { label: 'Get tickets', href: 'https://…' }, // or to: '/page'
-}}
-```
-
-The title sizes itself to the width. One or two short words per line works
-best. With no `[ ]` it's all letters. It's the page's `h1`, so use one per page.
-
-### ticker
-
-```js
-{ module: 'ticker', props: { items: ['Keep the log', 'Count the stairs'], tone: 'dark', speed: 70 } }
-```
-
-### billingBlock
-
-```js
-{ module: 'billingBlock', props: {
-    title: 'March 12', variant: 'grid',   // grid | poster
-    credits: [{ role: 'Starring', name: ['Tobias Rook', 'Wren Adeyemi'] }],
-}}
-```
-
-All movement stops for visitors with reduced motion set, and the title card
-and ticker each have a pause button.
 
 ## Using it
 

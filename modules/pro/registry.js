@@ -12,16 +12,6 @@ import UntangleModule  from './UntangleModule.vue'
 import ChartHeroModule from './ChartHeroModule.vue'
 import AssessmentModule from './AssessmentModule.vue'
 import PodcastModule    from './PodcastModule.vue'
-import TitleCardModule  from './TitleCardModule.vue'
-import TickerModule     from './TickerModule.vue'
-import BillingBlockModule from './BillingBlockModule.vue'
-import SupergraphicModule from './SupergraphicModule.vue'
-import RibbonModule     from './RibbonModule.vue'
-import LightGridModule  from './LightGridModule.vue'
-import CircuitModule    from './CircuitModule.vue'
-import TerminalModule   from './TerminalModule.vue'
-import HighwayModule    from './HighwayModule.vue'
-import FlyoverModule    from './FlyoverModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -31,14 +21,4 @@ export const proModuleRegistry = {
   chartHero: ChartHeroModule,
   assessment: AssessmentModule,
   podcast:    PodcastModule,
-  titleCard:    TitleCardModule,
-  ticker:       TickerModule,
-  billingBlock: BillingBlockModule,
-  supergraphic: SupergraphicModule,
-  ribbon:       RibbonModule,
-  lightGrid:    LightGridModule,
-  circuit:      CircuitModule,
-  terminal:     TerminalModule,
-  highway:      HighwayModule,
-  flyover:      FlyoverModule,
 }

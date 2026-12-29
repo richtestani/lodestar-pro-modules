@@ -1,4 +1,0 @@
-/* Shared by lightGrid and circuit. Same five --stripe-* colors as
-   supergraphic and ribbon, but as separate thin lines with square turns. */
-.vx-lines .st-lane  { stroke-width: var(--vx-line, 3px); stroke-linejoin: round; }
-.vx-lines .st-glint { stroke-width: var(--vx-line, 3px); }

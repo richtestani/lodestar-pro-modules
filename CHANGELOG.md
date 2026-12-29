@@ -13,47 +13,18 @@ will silently do nothing.
 ## [Unreleased]
 
 ### Added
-- **`lowlight` theme**, the first theme in this package: a cut-paper title
-  sequence for films, events and music. Installs into `src/themes/pro/`.
-  Needs a LodeStar with pro theme support (after 0.6.0).
-- **`solara` theme**: a 1970s vision of the future, with five colored lines
-  running through the page, wide space-age lettering, and night and white
-  sections built around big pictures.
-- **`supergraphic` module**: a hero whose title is spelled by five parallel
-  lines, which run in from the left and on down the page. Full A–Z and 0–9.
-- **`ribbon` module**: wraps any sections in the same lines, measured to fit
-  and drawn on as they scroll into view.
-- `examples/solara/`: a demo home page and its images.
-- **`vector` theme**: a retro future in black and amber, built on the LodeStar
-  logo. Docs and blog code blocks become green screens with a
-  blinking cursor.
-- **`lightGrid` module**: a hero with a centered logo over a grid floor
-  (`grid: false` leaves it out).
-  Running lights, a wireframe city and five lines are there to turn on.
-- **`circuit` module**: five thin lines that step across the page between
-  sections and draw on as they scroll in.
-- **`terminal` module**: a green screen that types out commands, with a copy
-  button.
-- `examples/vector/`: a demo home page, docs pages, settings and images.
-- **`concourse` theme**: a 1960s travel poster, in flat inks with dry-brush
-  shadows and leaning lettering. Pricing cards become ticket stubs.
-- **`highway` module**: a poster hero, with a bubble car that drives in once
-  down a road in the sky.
-- **`flyover` module**: a strip of that road between sections. The car follows
-  the scroll.
-- `examples/concourse/`: a demo home page, settings and three posters.
-- **`titleCard` module**: an animated title hero that fits its lettering to
-  the width, with an optional moving letter (`eye`, `sun`, `record`), a
-  sweeping beam, and drawn scenes or a photo.
-- **`ticker` module**: a running band of short lines.
-- **`billingBlock` module**: poster credits, as a grid or packed and centered.
 - **Section motion: `effect: 'cut'`** wipes each section in along a slanted
   edge.
-- `examples/lowlight/`: a demo home page and its art.
+- The installer writes `modules/pro/pack.json` (version, commit, date), so the
+  Add-ons tool in `/__tools` can tell when there's an update.
 
 ### Changed
-- `install.mjs` also copies `themes/pro/`, and warns when the project is too
-  old to use it.
+- **The pro themes are in their own package, lodestar-pro-themes**: lowlight,
+  solara, vector and concourse, with `titleCard`, `ticker`, `billingBlock`,
+  `supergraphic`, `ribbon`, `lightGrid`, `circuit`, `terminal`, `highway` and
+  `flyover`. They were never in a numbered release of this one. `install.mjs`
+  stops, without changing anything, if a site uses them and doesn't have that
+  package yet.
 - `install.mjs` checks the project's `lodestar` version, not the site's own
   `version`, so new sites no longer get a false "too old" warning.
 
