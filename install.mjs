@@ -132,7 +132,7 @@ if (modulesOk && componentsOk) {
   } else {
     console.log(`Section motion: set enabled: true in src/config/motion.js to turn it on.`)
   }
-  console.log(`Shop: needs config/modules/shop.js and FOXY_SECRET in .env.local. See this package's README → Shop.`)
+  console.log(`Shop: set it up from the Shop tab in /__tools (LodeStar after 0.8.1), or by hand: see this package's README → Shop.`)
   console.log(`Podcast and tour dates each have a tab in /__tools once the site uses them (LodeStar after 0.7.1).`)
   console.log(`Podcast feeds: run \`node src/modules/pro/podcast/sync.mjs\` to save episodes before building — or add it as a prebuild step:`)
   console.log(`  npm pkg set scripts.podcast="node src/modules/pro/podcast/sync.mjs" scripts.prebuild="npm run podcast"`)

@@ -28,17 +28,18 @@ window.ListTool = {
   open: (tool) => parent.postMessage({ type: 'lodestar-tools:open', tool }, location.origin),
 
   // "Not live yet": the two steps between a saved change and the public site
-  nextSteps(box, { count, noun, file, message }) {
+  // (`file` can be a list; `title` replaces "3 shows saved")
+  nextSteps(box, { count, noun, file, message, title }) {
     const { h } = this
     box.hidden = !count
     if (!count) return
-    const command = `git add ${/[^\w./-]/.test(file) ? `"${file}"` : file} && git commit -m "${message.replace(/["\\$`!]/g, '')}"`
+    const command = `git add ${[file].flat().map((f) => (/[^\w./-]/.test(f) ? `"${f}"` : f)).join(' ')} && git commit -m "${message.replace(/["\\$`!]/g, '')}"`
     const copy = h('button', { class: 'btn', type: 'button', onclick: async () => {
       try { await navigator.clipboard.writeText(command); copy.textContent = 'Copied' } catch { copy.textContent = 'Select and copy it' }
       setTimeout(() => { copy.textContent = 'Copy' }, 1800)
     } }, 'Copy')
     box.replaceChildren(
-      h('b', {}, `${count} ${noun}${count === 1 ? '' : 's'} saved, not live yet`),
+      h('b', {}, title || `${count} ${noun}${count === 1 ? '' : 's'} saved, not live yet`),
       h('ol', {},
         h('li', {}, 'Commit it. This records the change, and ends Undo.', h('div', { class: 'cmd' }, h('code', {}, command), copy)),
         h('li', {}, 'Publish the site. ', h('button', { class: 'link', type: 'button', onclick: () => this.open('publish') }, 'Open Publish'))))
