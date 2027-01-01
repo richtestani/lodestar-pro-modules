@@ -27,6 +27,8 @@ will silently do nothing.
   `![What it shows](file.jpg)`.
 - **Section motion: `effect: 'cut'`** wipes each section in along a slanted
   edge.
+- **`podcast/useEpisodes.js`**: the podcast module's episode list as a
+  composable, shared with the podcast themes in lodestar-pro-themes.
 - The installer writes `modules/pro/pack.json` (version, commit, date), so the
   Add-ons tool in `/__tools` can tell when there's an update.
 

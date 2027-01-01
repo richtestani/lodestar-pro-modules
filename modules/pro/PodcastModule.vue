@@ -146,12 +146,12 @@
 // module, cued to that time.
 // ============================================================
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { asset, media, srcset } from '@/composables/useAssets.js'
 import { usePagination } from '@/composables/usePagination.js'
 import Pagination from '@/components/ui/Pagination.vue'
 import { useSinglePlayback } from '@/components/media/singlePlayback.js'
-import { feedKey, parsePodcastFeed, sanitizeHtml, plainText, clip, parseDuration, formatDuration, isoDuration } from './podcast/feed.js'
-import { assignSlugs, episodeUrl, findEpisode, formatTime, parseTime } from './podcast/share.js'
+import { isoDuration } from './podcast/feed.js'
+import { useEpisodes } from './podcast/useEpisodes.js'
+import { episodeUrl, findEpisode, formatTime, parseTime } from './podcast/share.js'
 import EpisodeShare from './podcast/EpisodeShare.vue'
 
 // imported episode lists carry extra keys (importedFrom, feedPath, …) —
@@ -224,125 +224,13 @@ const props = defineProps({
   startAtLabel:    { type: String, default: 'Start at' },
 })
 
-// ── data: the snapshot, plus anything fetched live ──────────
-const snapshots = import.meta.glob('/src/content/podcasts/*.json', { eager: true, import: 'default' })
-const snapshot = computed(() => (props.feed ? snapshots[`/src/content/podcasts/${feedKey(props.feed)}.json`] : null) || null)
-const fresh = ref(null) // { show, episodes } from live
-
-const devNotice = computed(() => {
-  if (!import.meta.env.DEV) return ''
-  if (props.feed && !snapshot.value && !fresh.value) return `[podcast] No snapshot of ${props.feed} yet. Run: node src/modules/pro/podcast/sync.mjs — then restart npm run dev.`
-  if (!props.feed && !props.episodes.length) return '[podcast] Set feed: \'<rss url>\' (or list episodes by hand) — see the lodestar-pro-modules README.'
-  return ''
-})
-
-const source = computed(() => fresh.value || snapshot.value || { show: {}, episodes: [] })
-
-const show = computed(() => {
-  const s = { ...source.value.show }
-  for (const [k, v] of Object.entries(props.show || {})) if (v) s[k] = v
-  return s
-})
+// ── data: the feed's snapshot or the config's list, in one shape ─
+const { show, showArt, artFor, all, seasons, devNotice } = useEpisodes(props)
 
 const isCompact = computed(() => props.layout === 'compact')
 const layoutName = computed(() => (['list', 'latest', 'compact'].includes(props.layout) ? props.layout : 'list'))
 const showHeader = computed(() => (props.showInfo ?? !isCompact.value) && !!show.value.title)
 const wantsSchema = computed(() => props.schema ?? !isCompact.value)
-
-// Local artwork (synced, or a filename the author set) gets a srcset;
-// remote artwork is used as is.
-function art(ref) {
-  if (!ref) return null
-  const remote = /^(https?:)?\/\//.test(ref)
-  return { src: remote ? ref : asset(ref), srcset: remote ? '' : srcset(ref) }
-}
-const showArt = computed(() => art(show.value.image))
-function artFor(ep) {
-  // an episode image that's just the show's artwork again → the local copy
-  if (ep.image && ep.image !== show.value.imageSource) return art(ep.image)
-  return showArt.value
-}
-
-const fmtDate = (iso) => {
-  const d = iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso) : null
-  return d && !Number.isNaN(d.getTime())
-    ? new Intl.DateTimeFormat(props.locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(d) : ''
-}
-const TYPE_LABELS = { trailer: 'Trailer', bonus: 'Bonus' }
-
-// 'ep1.mp3' + audioBase → a full URL on S3, a CDN, the old server…
-// Full URLs and '/paths' are left alone; with no audioBase, bare
-// filenames resolve against src/assets/media/ as usual.
-function withBase(ref) {
-  if (!ref || !props.audioBase || /^(https?:)?\/\//.test(ref) || ref.startsWith('/')) return ref
-  return props.audioBase.replace(/\/+$/, '') + '/' + String(ref).split('/').map(encodeURIComponent).join('/')
-}
-
-// An image in this site's own show notes: a file in src/assets/images/, or a
-// full https address.
-function noteImage(ref) {
-  if (/^https?:\/\//i.test(ref)) return { src: ref }
-  return /^[^/\\:]+$/.test(ref) ? { src: asset(ref), srcset: srcset(ref) } : null
-}
-
-// hand-written episodes → the same shape the feed parser produces
-function fromConfig(e, i) {
-  if (!e?.audio && !e?.src) {
-    if (import.meta.env.DEV) console.warn(`[podcast] episode #${i + 1} (${e?.title || 'untitled'}) needs audio: 'file.mp3' — skipped`)
-    return null
-  }
-  const raw = e.notes || e.description || ''
-  return {
-    id: e.id || e.audio || e.src, title: e.title || 'Untitled episode', date: e.date || '',
-    audio: { url: withBase(e.audio || e.src), type: e.type || '' },
-    duration: parseDuration(e.duration), season: e.season ?? null, episode: e.episode ?? null,
-    episodeType: e.episodeType || 'full', image: e.image || '', link: e.link || '',
-    summary: e.summary || clip(plainText(raw), 240), notes: sanitizeHtml(raw, { image: noteImage }), own: true,
-  }
-}
-
-const all = computed(() => {
-  // an episode dated in the future is scheduled: hidden here, and left out
-  // of a published feed, until the first build after that time. Judged by when
-  // the site was built, so the page never lists an episode the feed doesn't
-  // have yet (in dev, and on a LodeStar older than that value, by the clock).
-  const now = Date.parse(import.meta.env.LODESTAR_BUILT_AT || '') || Date.now()
-  // a date alone means noon UTC, the same as in the feed
-  const time = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T12:00:00Z` : d).getTime()
-  const list = [...(source.value.episodes || []), ...props.episodes.map(fromConfig).filter(Boolean)]
-    .filter((e) => !e.date || !(time(e.date) > now))
-  const seen = new Set()
-  const out = []
-  for (const e of list) {
-    const key = String(e.id || e.audio?.url)
-    if (seen.has(key)) continue
-    seen.add(key)
-    const num = [e.season != null && seasons.value.length > 1 ? `S${e.season}` : '', e.episode != null ? `E${e.episode}` : ''].filter(Boolean).join(' · ')
-    out.push({
-      ...e,
-      key,
-      // sanitized again here: hand-edited snapshots and live fetches get the same treatment
-      notes: e.own ? e.notes : sanitizeHtml(e.notes),
-      audioUrl: media(e.audio?.url),
-      typeLabel: e.episodeType !== 'full' ? (props.typeLabels[e.episodeType] ?? TYPE_LABELS[e.episodeType] ?? '') : '',
-      meta: [num, fmtDate(e.date), formatDuration(e.duration)].filter(Boolean),
-    })
-  }
-  // a stable slug per episode for its share link
-  const slugs = assignSlugs(out)
-  for (const e of out) e.slug = slugs.get(e)
-  const oldestFirst = props.order ? props.order === 'oldest' : show.value.type === 'serial'
-  out.sort((a, b) => (a.date || '').localeCompare(b.date || '') * (oldestFirst ? 1 : -1))
-  return out
-})
-
-// seasons present (for the filter), read from the raw list so the "S2"
-// label above doesn't depend on itself
-const seasons = computed(() => {
-  const set = new Set()
-  for (const e of [...(source.value.episodes || []), ...props.episodes]) if (e?.season != null) set.add(Number(e.season))
-  return [...set].sort((a, b) => a - b)
-})
 
 // ── filtering, paging, featuring ────────────────────────────
 const query = ref('')
@@ -477,26 +365,6 @@ onMounted(async () => {
   document.getElementById(anchorId(ep))?.scrollIntoView({ block: 'start' })
 })
 
-// ── live refresh (optional) ─────────────────────────────────
-// Skipped while prerendering (navigator.webdriver), so the static HTML
-// always comes from the snapshot, and silently skipped if the host
-// doesn't allow it — the snapshot is still there.
-onMounted(async () => {
-  if (!props.live || !props.feed || navigator.webdriver) return
-  try {
-    const url = props.proxy ? props.proxy.replace('{url}', encodeURIComponent(props.feed)) : props.feed
-    const res = await fetch(url, { signal: AbortSignal.timeout?.(10000) })
-    if (!res.ok) return
-    const parsed = parsePodcastFeed(await res.text(), { maxEpisodes: props.maxEpisodes })
-    if (!parsed.episodes.length) return
-    const s = snapshot.value?.show || {}
-    // keep the snapshot's local artwork while the feed's image is unchanged
-    const image = s.imageSource === parsed.show.image ? s.image : parsed.show.image
-    fresh.value = { show: { ...parsed.show, image, imageSource: parsed.show.image }, episodes: parsed.episodes }
-  } catch (e) {
-    if (import.meta.env.DEV) console.info(`[podcast] live: couldn't read ${props.feed} from the browser (${e.message}) — using the snapshot. Set proxy, or turn live off.`)
-  }
-})
 
 // ── structured data ─────────────────────────────────────────
 // VITE_SITE_URL (.env.production) makes URLs absolute to the live site —
