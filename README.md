@@ -377,7 +377,9 @@ export default {
 FOXY_SECRET=the-key-from-foxy
 ```
 
-4. In Foxy, turn on cart validation (signed links and forms) for the store.
+4. In Foxy, turn on cart validation (signed links and forms) for the store. The
+   setting only takes effect once you click the check button beside it, which
+   saves it.
 5. Add the module to a collection's item pages:
 
 ```js
@@ -418,9 +420,11 @@ make, and Foxy refuses a field that doesn't match. The key stays on your
 computer. The build stops if the key is missing, is in a file git keeps, or has
 ended up in the finished site.
 
-Foxy's setting and `signed` have to match. If Foxy's is off while `signed` is on,
-buttons still work but a price can be edited. If it's the other way round, Foxy
-refuses every button.
+Foxy's setting and `signed` have to match, or nothing gets into the cart. If
+Foxy's is off while `signed` is on, it takes the signed fields for notes on the
+order and adds no product, without an error. While you're working on the site, a
+note on the product's page says so. If it's the other way round, Foxy refuses
+every button.
 
 ### The cart
 

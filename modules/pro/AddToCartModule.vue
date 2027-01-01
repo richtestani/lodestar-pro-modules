@@ -40,13 +40,14 @@ const props = defineProps({
   quantity: { type: Boolean, default: true },    // show the quantity box
 })
 
-const { shop, productFor } = useCart()
+const { shop, productFor, refused } = useCart()
 const product = computed(() => (shop.store && props.item ? productFor(props.collectionSlug, props.item.slug) : null))
 
 const notice = computed(() => {
   if (!import.meta.env.DEV) return ''
   if (!props.item) return "[shop] addToCart only works on a product's page. Take it out of this page and put it in a collection's itemSections: see the lodestar-pro-modules README → Shop."
   if (shop.problem) return `[shop] ${shop.problem}`
+  if (refused.value) return `[shop] ${refused.value}`
   if (!shop.store) return '[shop] No shop settings yet. Add src/config/modules/shop.js: see the lodestar-pro-modules README.'
   return product.value || props.item.soldOut ? '' : `[shop] This item has no cart button: its price (${JSON.stringify(props.item.price ?? '')}) isn't an amount.`
 })

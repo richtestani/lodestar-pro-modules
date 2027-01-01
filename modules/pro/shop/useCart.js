@@ -33,6 +33,7 @@ function byHand() {
 
 const shop = prepared || byHand()
 const count = ref(0)
+const refused = ref('') // dev only: why the last item didn't go in
 let loaded = false
 
 function load() {
@@ -44,6 +45,13 @@ function load() {
   FC.onLoad = () => {
     before?.()
     const update = () => { count.value = Number(window.FC?.json?.item_count) || 0 }
+    // With validation off, Foxy takes a signed field for a note on the order
+    // and adds nothing, with no error. Say so while the site is being built.
+    if (import.meta.env.DEV) window.FC.client.on('cart-submit.done', () => {
+      const json = window.FC?.json || {}
+      const notes = Object.keys(json.custom_fields || {}).some((k) => /\|\|[0-9a-f]{64}/.test(k))
+      refused.value = notes && (Number(json.item_count) || 0) <= count.value ? "Foxy didn't add this item, because cart validation is off in the store. Turn it on in Foxy's admin, or set signed: false in the shop settings." : ''
+    })
     for (const ev of ['ready', 'render', 'cart-submit', 'cart-update', 'cart-item-quantity-update', 'cart-item-remove', 'sidecart-hide']) {
       window.FC.client.on(`${ev}.done`, update)
     }
@@ -59,6 +67,7 @@ export function useCart() {
   return {
     shop,
     count: readonly(count),
+    refused: readonly(refused),
     productFor: (page, slug) => shop.products[`${page}/${slug}`] || null,
   }
 }

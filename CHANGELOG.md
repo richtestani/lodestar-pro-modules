@@ -55,6 +55,9 @@ will silently do nothing.
   `version`, so new sites no longer get a false "too old" warning.
 
 ### Fixed
+- Shop: when cart validation is off in Foxy but `signed` is on, Foxy adds nothing
+  and gives no error. A note on the product's page now says so while you're
+  working on the site. The README said those buttons would still work; they don't.
 - `addToCart` on a page that isn't a product's no longer blanks the whole page.
   It shows a note saying where it goes while you're working on the site, and
   nothing on the live one.
