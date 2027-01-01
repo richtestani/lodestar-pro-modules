@@ -121,9 +121,9 @@ const hasMotionConfig = fs.existsSync(path.join(target, 'src/config/motion.js'))
 
 if (modulesOk && componentsOk) {
   console.log(`✓ Installed lodestar-pro-modules v${MY_VERSION} into ${target} (verified byte-for-byte)`)
-  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast)`)
+  console.log(`  src/modules/pro/     (parallax, chart, tourDates, untangle, chartHero, assessment, podcast, addToCart)`)
   console.log(`  src/components/pro/  (mega nav, section motion)`)
-  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment' or 'podcast' in homeSections, or set nav.style: 'mega' in site.config.js.`)
+  console.log(`\nNext: reference module: 'parallax', 'chart', 'tourDates', 'untangle', 'chartHero', 'assessment' or 'podcast' in homeSections, 'addToCart' in a collection's itemSections, or set nav.style: 'mega' in site.config.js.`)
   if (!hasMotionHook || !hasMotionConfig) {
     console.warn(`\n! Section motion is installed but this project predates the base hook it needs:`)
     if (!hasMotionHook)   console.warn(`  - src/components/SectionRenderer.vue doesn't pick up components/pro/SectionMotion.vue`)
@@ -132,6 +132,7 @@ if (modulesOk && componentsOk) {
   } else {
     console.log(`Section motion: set enabled: true in src/config/motion.js to turn it on.`)
   }
+  console.log(`Shop: needs config/modules/shop.js and FOXY_SECRET in .env.local. See this package's README → Shop.`)
   console.log(`Podcast and tour dates each have a tab in /__tools once the site uses them (LodeStar after 0.7.1).`)
   console.log(`Podcast feeds: run \`node src/modules/pro/podcast/sync.mjs\` to save episodes before building — or add it as a prebuild step:`)
   console.log(`  npm pkg set scripts.podcast="node src/modules/pro/podcast/sync.mjs" scripts.prebuild="npm run podcast"`)

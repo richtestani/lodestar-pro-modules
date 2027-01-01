@@ -98,6 +98,8 @@
       </li>
     </ul>
 
+    <CartLink class="nav-cart" />
+
     <div class="nav-scrim" :class="{ visible: menuOpen }" @click="close"></div>
   </nav>
 </template>
@@ -123,6 +125,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { site } from '@/site.config.js'
 import { asset } from '@/composables/useAssets.js'
+import CartLink from '@/modules/pro/shop/CartLink.vue'
 
 const VERSION = '0.7.0' // keep in step with package.json
 
@@ -412,6 +415,12 @@ onUnmounted(() => {
 .logo--tab.logo--shrinks.is-scrolled .nav-logo { padding-block: 0; background: transparent; border-color: transparent; box-shadow: none; }
 
 .nav-links { display: flex; align-items: center; gap: 0.25rem; list-style: none; }
+
+/* The shop's cart link: after the links, or beside the burger on a phone */
+#main-nav:has(> .nav-cart) { justify-content: flex-end; }
+#main-nav:has(> .nav-cart) .nav-logo { margin-right: auto; }
+.nav-cart { order: 1; margin-left: 0.5rem; }
+.nav-burger { order: 2; }
 .nav-item { position: relative; display: flex; align-items: center; }
 
 /* Same type tokens as the base AppNav, so a theme's --nav-link-size etc.
