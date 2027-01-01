@@ -14,6 +14,8 @@
 //   • Ids and the feed address are shown, never changed: podcast apps
 //     recognise episodes and the show by them.
 //   • A show hosted elsewhere (`feed: '<url>'`) gets a Sync button instead.
+//   • With no episode list yet, the tab starts a new show or imports one:
+//     see setup.mjs.
 // ============================================================
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -23,6 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { feedKey, formatDuration, parseDuration } from '../../podcast/feed.js'
 import { mp3Duration, probe, readDuration } from '../../podcast/import.mjs'
 import { buildFeed, checkArtwork, coverProblem, feedImages, groupWarnings, readEnv, toDate } from '../../podcast/publish.mjs'
+import { bring, connect, fixFeedStep, look, makesFeed, peek, start, strays } from './setup.mjs'
 
 const LIST = ['podcast', 'episodes']
 const TYPES = ['full', 'trailer', 'bonus']
@@ -56,7 +59,7 @@ function nextFile(name, number) {
 async function state(ctx) {
   const cfg = (await ctx.config.get('podcast')) || {}
   if (cfg.feed) return hosted(ctx, cfg)
-  if (!Array.isArray(cfg.episodes)) return { mode: 'none' }
+  if (!Array.isArray(cfg.episodes)) return { mode: 'none', found: await look(ctx) }
 
   const now = new Date()
   let listed = null, problem = ''
@@ -82,13 +85,14 @@ async function state(ctx) {
   }
 
   const numbers = cfg.episodes.map((e) => Number(e.episode)).filter((n) => n > 0)
-  const next = numbers.length ? Math.max(...numbers) + 1 : null
+  const next = numbers.length ? Math.max(...numbers) + 1 : cfg.episodes.length ? null : 1
   const latest = cfg.episodes.find((e) => Number(e.episode) === next - 1)
   return {
     mode: 'own', file: listed?.file || '', problem, episodes, errors, warnings, inFeed,
     counts: { live: episodes.filter((e) => e.stage === '').length, scheduled: episodes.filter((e) => e.date > now.toISOString()).length, pending: episodes.filter((e) => e.stage === 'new').length },
     feed: feedPath ? siteUrl + feedPath : '', audioBase: cfg.audioBase || '',
     next: { episode: next, season: latest?.season ?? null, file: nextFile(latest?.audio, next) },
+    strays: await strays(ctx), feedStep: !feedPath || makesFeed(ctx),
     settings: settingsOf(cfg), images: images(ctx), noteImages: images(ctx, /\.(jpe?g|png|webp|gif|avif)$/i),
   }
 }
@@ -236,6 +240,8 @@ async function settings(ctx, { changes } = {}) {
     todo.push([SETTINGS[key].path, SETTINGS[key].clean(value, ctx, cfg)])
   }
   const files = new Set()
+  // a feed without an owner is imported as `owner: null`, which has no room for a name
+  if (todo.some(([p]) => p[1] === 'owner') && cfg.show && 'owner' in cfg.show && !cfg.show.owner) files.add((await ctx.config.set(['podcast', 'show', 'owner'], { name: cfg.show.author || '', email: '' })).file)
   for (const [keys, value] of todo) files.add((await ctx.config.set(['podcast', ...keys], value)).file)
   return { ok: true, files: [...files] }
 }
@@ -247,7 +253,8 @@ export default {
   icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="2.5" width="5" height="9" rx="2.5"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7 17.5h6"/></svg>',
   page: new URL('./index.html', import.meta.url),
   assets: { 'list.css': new URL('../list.css', import.meta.url), 'list.js': new URL('../list.js', import.meta.url) },
-  when: (ctx) => ctx.config.uses('podcast'),
+  // the podcast themes' own modules count too, so a new show can start from either
+  when: async (ctx) => (await ctx.config.uses('podcast')) || (await ctx.config.uses('coverStory')) || ctx.config.uses('dial'),
   api: {
     'GET state': (ctx) => state(ctx),
     'POST check': (ctx, body) => check(ctx, body),
@@ -255,5 +262,10 @@ export default {
     'POST undo': (ctx, body) => undo(ctx, body),
     'POST settings': (ctx, body) => settings(ctx, body),
     'POST sync': (ctx) => sync(ctx),
+    'POST start': (ctx, body) => start(ctx, body),
+    'POST peek': (ctx, body) => peek(ctx, body),
+    'POST import': (ctx, body) => bring(ctx, body),
+    'POST connect': (ctx, body) => connect(ctx, body),
+    'POST feed-step': (ctx) => fixFeedStep(ctx),
   },
 }

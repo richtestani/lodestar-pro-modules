@@ -17,6 +17,22 @@
   <div class="msg" id="top" role="status" hidden></div>
   <section class="card steps" id="steps" hidden></section>
 
+  <section class="card" id="foundCard" hidden></section>
+  <section class="card" id="startCard" hidden>
+    <h2>Start a new podcast</h2>
+    <form id="start" autocomplete="off">
+      <label class="f w3"><span>Show title</span><input name="title" required></label>
+      <label class="f w3"><span>Host or author</span><input name="author"></label>
+      <label class="f"><span>What it's about</span><textarea name="description"></textarea></label>
+      <label class="f w3"><span>Category</span><input name="category" list="cats" placeholder="Comedy"><small>From Apple's list. You can add more later.</small></label>
+      <label class="f w3"><span>Your email</span><input name="email" type="email"><small>Public in the feed. Apple and Spotify write to it to confirm the show is yours.</small></label>
+      <label class="f"><span>Where the audio files live (optional)</span><input name="audioBase" type="url" placeholder="https://my-bucket.s3.us-east-1.amazonaws.com/"><small>Then each episode only needs its file name. You can leave this for later.</small></label>
+      <datalist id="cats"><option>Arts<option>Business<option>Comedy<option>Education<option>Fiction<option>Government<option>Health &amp; Fitness<option>History<option>Kids &amp; Family<option>Leisure<option>Music<option>News<option>Religion &amp; Spirituality<option>Science<option>Society &amp; Culture<option>Sports<option>Technology<option>True Crime<option>TV &amp; Film</datalist>
+      <div class="actions"><button class="btn primary" id="startBtn">Start the podcast</button><span>Saves to this project only. Artwork and the rest come after.</span></div>
+      <div class="msg" id="startMsg" role="status" hidden></div>
+    </form>
+  </section>
+
   <section class="card" id="overview" hidden>
     <div class="stats" id="stats"></div>
     <dl class="facts" id="facts"></dl>
@@ -39,6 +55,16 @@
       <div class="actions"><button class="btn primary" id="addBtn">Add episode</button><span>Saves to this project only. Nothing goes live until you publish.</span></div>
       <div class="msg" id="addMsg" role="status" hidden></div>
     </form>
+  </section>
+
+  <section class="card" id="importCard" hidden>
+    <h2 id="importTitle">Import a podcast</h2>
+    <form id="peek" autocomplete="off">
+      <label class="f w4"><span>Site or feed address</span><input name="url" required spellcheck="false" placeholder="mypodcast.com"><small>A WordPress site's address is enough: it finds the feed from the Seriously Simple Podcasting and PowerPress plugins. For anything else, give the address of its RSS feed. Nothing on the old site changes.</small></label>
+      <div class="f w2"><span>&nbsp;</span><button class="btn" id="peekBtn">Find the podcast</button></div>
+      <div class="msg" id="peekMsg" role="status" hidden></div>
+    </form>
+    <div id="peeked" hidden></div>
   </section>
 
   <section class="card" id="listCard" hidden>
@@ -96,11 +122,55 @@ function renderRows() {
   $('all').textContent = `Show all ${hits.length}`
 }
 
+// An episode list or settings file that's in the project but not connected
+function renderFound() {
+  const f = S.found, card = $('foundCard')
+  card.hidden = S.mode !== 'none' || !(f.connected || f.settingsFile || f.lists.length)
+  if (card.hidden) return
+  const msg = h('div', { class: 'msg', role: 'status', hidden: true })
+  const use = (file, label) => h('button', { class: 'btn primary', type: 'button', onclick: async (e) => {
+    e.currentTarget.disabled = true
+    try { done(await LodestarTools.post('podcast', 'connect', { file }), 'Connected.') } catch (err) { say(msg, 'bad', err.message); e.target.disabled = false }
+  } }, label)
+  const own = f.settingsFile
+  card.replaceChildren(...(f.connected ? [
+    h('h2', {}, 'Your podcast settings have no episode list'),
+    h('p', { class: 'sub' }, 'The settings are connected, but there is nowhere to add episodes yet.'),
+    h('div', { class: 'actions', style: 'margin-top:12px' }, use('empty', 'Add an empty list')),
+  ] : own ? [
+    h('h2', {}, 'Your podcast settings aren\'t connected yet'),
+    own.error ? h('div', { class: 'msg bad' }, `${own.file} can't be read: ${own.error}`)
+      : h('p', { class: 'sub' }, `${own.file} is there${own.count != null ? `, with ${own.count} episode${own.count === 1 ? '' : 's'}` : ''}, but src/config/index.js doesn't use it, so the site never sees it.`),
+    own.error ? null : h('div', { class: 'actions', style: 'margin-top:12px' }, use(own.file, 'Connect it')),
+  ] : [
+    h('h2', {}, 'You already have an episode list'),
+    ...f.lists.map((l) => h('div', { class: 'head', style: 'margin-top:12px' }, h('p', { class: 'sub', style: 'flex:1' }, `${l.title}: ${l.count} episodes in ${l.file}. The site isn't using it yet.`), use(l.file, 'Use this list'))),
+  ]).filter(Boolean), msg)
+}
+function feedStep() {
+  if (S.feedStep) return null
+  return h('div', { class: 'msg warn' }, 'The build doesn\'t make the feed yet, so podcast apps won\'t see new episodes. ',
+    h('button', { class: 'link', type: 'button', onclick: async () => { try { await LodestarTools.post('podcast', 'feed-step'); await load(); say($('top'), 'good', 'Done. package.json now makes the feed after each build.') } catch (err) { say($('top'), 'bad', err.message) } } }, 'Add it to the build'))
+}
+// after starting, importing or connecting: show the full tab
+async function done(r, text) {
+  await load()
+  if (S.mode === 'own') { resetForm(); useSettings() }
+  say($('top'), 'good', [text, `Wrote ${r.files.join(', ')}. Nothing is live until you commit and publish.`, ...(r.notes || [])].join('\n'))
+  scrollTo({ top: 0 })
+}
+
 function render() {
   const own = S.mode === 'own'
   $('sub').textContent = own ? `Episodes are kept in ${S.file || 'src/config/'}` : S.mode === 'hosted' ? `Episodes come from ${S.feed}` : ''
-  if (S.mode === 'none') return say($('top'), 'warn', "This site's podcast section has its settings on the page itself. To manage episodes here, move them to src/config/modules/podcast.js and add podcast to moduleDefaults in src/config/index.js.")
-  for (const id of ['overview', 'listCard']) $(id).hidden = false
+  const blank = own && !S.problem && !S.episodes.length
+  const fresh = S.mode === 'none' && !S.found.settingsFile && !S.found.connected
+  $('startCard').hidden = !fresh
+  $('importCard').hidden = !fresh && !blank
+  $('importTitle').textContent = blank ? 'Or bring in episodes you already have' : 'Import a podcast'
+  renderFound()
+  for (const id of ['overview', 'listCard']) $(id).hidden = S.mode === 'none' || (id === 'listCard' && blank)
+  if (S.mode === 'none') { for (const id of ['addCard', 'settingsCard', 'steps']) $(id).hidden = true; return }
   $('addCard').hidden = $('settingsCard').hidden = !own || !!S.problem
   if (own) say($('top'), 'warn', S.problem && `Episodes can't be added here. ${S.problem}`)
   const stat = (n, label) => h('div', {}, h('b', {}, n), h('span', {}, label))
@@ -113,7 +183,7 @@ function render() {
       h('dt', {}, 'Feed address'), h('dd', {}, S.feed ? [h('code', {}, S.feed), ' (podcast apps subscribe to this, so it can\'t be changed here)'] : 'This site doesn\'t publish a feed yet. Add publish: { path: \'/feed/podcast\' } in src/config/modules/podcast.js.'),
       ...(S.audioBase ? [h('dt', {}, 'Audio files'), h('dd', {}, h('code', {}, S.audioBase))] : []))
     const box = (kind, title, list) => list.length ? h('div', { class: `msg ${kind}` }, title, h('ul', {}, list.map((w) => h('li', {}, w[0].toUpperCase() + w.slice(1))))) : null
-    $('problems').replaceChildren(...[box('bad', 'The build will stop on these:', S.errors), box('warn', 'Worth fixing:', S.warnings)].filter(Boolean))
+    $('problems').replaceChildren(...[box('bad', 'The build will stop on these:', S.errors), box('warn', 'In the way:', S.strays), feedStep(), box('warn', 'Worth fixing:', S.warnings)].filter(Boolean))
     const pending = S.episodes.filter((e) => e.stage === 'new')
     ListTool.nextSteps($('steps'), { count: pending.length, noun: 'episode', file: S.file, message: pending.length === 1 ? `Add episode: ${pending[0].title}` : `Add ${pending.length} episodes` })
   } else {
@@ -245,7 +315,69 @@ function useSettings() { fillSettings(); loaded = JSON.stringify(readSettings())
 $('search').addEventListener('input', renderRows)
 $('all').onclick = () => { showAll = true; renderRows() }
 async function load() { S = await LodestarTools.get('podcast', 'state'); render() }
-load().then(() => { if (S.mode === 'own') { resetForm(); useSettings() } }).catch((err) => say($('top'), 'bad', `Couldn't read the podcast settings: ${err.message}`))
+$('start').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('startBtn').disabled = true
+  say($('startMsg'))
+  try { const r = await LodestarTools.post('podcast', 'start', ListTool.values($('start'))); await done(r, `${r.title} is set up. Add the first episode below whenever it's ready.`) }
+  catch (err) { say($('startMsg'), 'bad', err.message) }
+  $('startBtn').disabled = false
+})
+
+// ---- import: look first, then bring it in
+let peeked = null
+$('peek').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('peekBtn').disabled = true
+  $('peekBtn').textContent = 'Looking…'
+  $('peeked').hidden = true
+  say($('peekMsg'))
+  try {
+    peeked = await LodestarTools.post('podcast', 'peek', { url: $('peek').elements.url.value })
+    const p = peeked
+    const go = h('button', { class: 'btn primary', type: 'button', onclick: () => bringIn(go) }, 'Import it')
+    $('peeked').replaceChildren(
+      h('dl', { class: 'facts' },
+        h('dt', {}, 'Podcast'), h('dd', {}, h('b', {}, p.title), p.author && p.author !== p.title ? ` by ${p.author}` : ''),
+        h('dt', {}, 'Episodes'), h('dd', {}, p.more ? `${p.count} on the feed's first page. The import reads every page.` : `${p.count}, from ${when(p.from)} to ${when(p.to)}`),
+        h('dt', {}, 'Newest'), h('dd', {}, p.newest),
+        h('dt', {}, 'Feed'), h('dd', {}, h('code', {}, p.url), p.kind ? ` (${p.kind})` : '')),
+      h('p', { class: 'sub', style: 'margin:12px 0' }, 'The audio stays where it is. Each episode keeps its ID and date, so podcast apps won\'t treat old episodes as new.'),
+      go, h('div', { class: 'msg', id: 'bringMsg', role: 'status', hidden: true }))
+    $('peeked').hidden = false
+  } catch (err) { say($('peekMsg'), 'bad', err.message) }
+  $('peekBtn').disabled = false
+  $('peekBtn').textContent = 'Find the podcast'
+})
+async function bringIn(go) {
+  go.disabled = true
+  go.textContent = 'Importing…'
+  let result = null, buf = ''
+  try {
+    const res = await fetch('/__tools/api/podcast/import', { method: 'POST', headers: { 'X-Lodestar-Tools': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ url: peeked.url }) })
+    const reader = res.body.getReader(), dec = new TextDecoder()
+    for (;;) {
+      const { done: over, value } = await reader.read()
+      if (over) break
+      buf += dec.decode(value, { stream: true })
+      const lines = buf.split('\n')
+      buf = lines.pop()
+      for (const l of lines) {
+        if (l.startsWith('::done::')) result = JSON.parse(l.slice(8))
+        else if (l.trim()) say($('bringMsg'), 'warn', `${l.trim()} This can take a minute or two for a long-running show.`)
+      }
+    }
+    if (!result) throw new Error('The import stopped before it finished.')
+    if (result.error) throw new Error(result.error)
+    $('peeked').hidden = true
+    await done(result, `Imported ${result.title}: ${result.count} episodes.`)
+  } catch (err) { say($('bringMsg'), 'bad', err.message); go.disabled = false; go.textContent = 'Import it' }
+}
+
+load().then(() => {
+  if (S.mode === 'own') { resetForm(); useSettings() }
+  if (S.found) { $('start').elements.title.value = S.found.brand; $('peek').elements.url.value = S.found.feedHint }
+}).catch((err) => say($('top'), 'bad', `Couldn't read the podcast settings: ${err.message}`))
 // a commit or publish made elsewhere changes what's pending
 addEventListener('focus', () => { if (S) load().catch(() => {}) })
 </script>

@@ -632,6 +632,25 @@ redirect, and `publish.newFeedUrl` tells apps about the move.
 With `npm run dev` running, open `/__tools`. The tab is there when the site uses
 the podcast module, with any theme.
 
+**With no podcast yet**, the tab sets one up. You don't have to edit any files:
+
+- **Start a new podcast** asks for the title and a few details. Until the first
+  episode is out, the podcast themes show "First episode coming soon".
+- **Import a podcast** takes a WordPress site's address and finds the feed from
+  the Seriously Simple Podcasting or PowerPress plugin. For anything else, give
+  the address of its RSS feed. It shows what it found before you import. Every
+  episode keeps its `id` and date, the audio stays where it is, and nothing on
+  the old site changes. If the site blocks it, save the feed from your browser
+  as `feed.xml` in the project folder and enter `feed.xml`.
+- **Connect** appears when the project has settings or an episode list that
+  `src/config/index.js` doesn't use yet.
+
+Each one writes `config/modules/podcast.js`, adds `podcast` to `moduleDefaults`,
+makes an Episodes page if no page has the podcast module, and adds the feed to
+the build (`postbuild` in `package.json`).
+
+**To add an episode:**
+
 1. Upload the MP3 to your bucket.
 2. In the tab, give the title and file name and press **Add episode**. It checks
    that the file answers, reads its size and length, and gives it a new `id`.
