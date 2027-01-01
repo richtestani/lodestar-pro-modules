@@ -13,6 +13,12 @@ will silently do nothing.
 ## [Unreleased]
 
 ### Added
+- **Start or import a podcast from the Podcast tab.** A site with no episodes
+  can start a new show, import one from a WordPress site (Seriously Simple
+  Podcasting or PowerPress) or any RSS feed, or connect a list that's already in
+  the project. Before, the tab only worked once the files had been set up by hand.
+- The tab says when a page has podcast settings of its own that override the
+  sitewide ones, and when the build doesn't make the feed yet.
 - **Podcast tab in `/__tools`**, on any site that uses the podcast module: add
   an episode (the file is checked, and its size and length read for you), see
   what's in the feed and what needs fixing, and change the show's settings. An
