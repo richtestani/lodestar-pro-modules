@@ -1,8 +1,8 @@
 <template>
-  <section v-if="notice || item.soldOut || product" class="section atc">
+  <section v-if="notice || item?.soldOut || product" class="section atc">
     <div class="container atc-wrap">
       <p v-if="notice" class="atc-notice">{{ notice }}</p>
-      <p v-if="item.soldOut" class="atc-out">{{ soldOutLabel }}</p>
+      <p v-if="item?.soldOut" class="atc-out">{{ soldOutLabel }}</p>
       <form v-else-if="product" :key="product.code" :action="shop.store.cart" method="post" class="atc-form">
         <input v-for="[name, value] in product.fixed" :key="name" type="hidden" :name="name" :value="value" />
         <label v-for="c in product.choices" :key="c.name" class="atc-field">
@@ -33,7 +33,7 @@ import { computed } from 'vue'
 import { useCart } from './shop/useCart.js'
 
 const props = defineProps({
-  item: { type: Object, required: true },        // from context
+  item: { type: Object, default: null },         // from context; only an item page has one
   collectionSlug: { type: String, default: '' }, // from context
   label: { type: String, default: 'Add to cart' },
   soldOutLabel: { type: String, default: 'Sold out' },
@@ -41,17 +41,18 @@ const props = defineProps({
 })
 
 const { shop, productFor } = useCart()
-const product = computed(() => (shop.store ? productFor(props.collectionSlug, props.item.slug) : null))
+const product = computed(() => (shop.store && props.item ? productFor(props.collectionSlug, props.item.slug) : null))
 
 const notice = computed(() => {
   if (!import.meta.env.DEV) return ''
+  if (!props.item) return "[shop] addToCart only works on a product's page. Take it out of this page and put it in a collection's itemSections: see the lodestar-pro-modules README → Shop."
   if (shop.problem) return `[shop] ${shop.problem}`
   if (!shop.store) return '[shop] No shop settings yet. Add src/config/modules/shop.js: see the lodestar-pro-modules README.'
   return product.value || props.item.soldOut ? '' : `[shop] This item has no cart button: its price (${JSON.stringify(props.item.price ?? '')}) isn't an amount.`
 })
 
 // ' (+$3)', with whatever currency sign the item's own price uses
-const sign = computed(() => /^\s*([$£€])/.exec(String(props.item.price ?? ''))?.[1] || '')
+const sign = computed(() => /^\s*([$£€])/.exec(String(props.item?.price ?? ''))?.[1] || '')
 const extra = (n) => (n ? ` (${n < 0 ? '−' : '+'}${sign.value}${Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(2)})` : '')
 </script>
 

@@ -55,6 +55,9 @@ will silently do nothing.
   `version`, so new sites no longer get a false "too old" warning.
 
 ### Fixed
+- `addToCart` on a page that isn't a product's no longer blanks the whole page.
+  It shows a note saying where it goes while you're working on the site, and
+  nothing on the live one.
 - **`podcast`: a scheduled episode appeared on the page before it was in the
   feed.** Both now wait for the first build after its date (needs a LodeStar
   newer than 0.7.1). A date without a time means noon UTC in both.
