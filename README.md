@@ -377,7 +377,9 @@ export default {
 FOXY_SECRET=the-key-from-foxy
 ```
 
-4. In Foxy, turn on cart validation (signed links and forms) for the store.
+4. In Foxy, turn on cart validation (signed links and forms) for the store. The
+   setting only takes effect once you click the check button beside it, which
+   saves it.
 5. Add the module to a collection's item pages:
 
 ```js
