@@ -392,6 +392,9 @@ FOXY_SECRET=the-key-from-foxy
 
 Restart `npm run dev` after adding the key.
 
+`addToCart` goes in `itemSections` only. It sells the product whose page it's on,
+so on the home page it has nothing to sell.
+
 ### What an item can have
 
 | Field | |
