@@ -147,9 +147,13 @@ export function decodeHtml(s) {
   })
 }
 
+// ![what it shows](file.jpg) — an image in an episode's own show notes
+const MD_IMAGE = /!\[([^\]]*)\]\(\s*([^()\s]+)\s*\)/g
+
 // HTML (or plain text) → one line of plain text
 export function plainText(html) {
   return decodeHtml(String(html || '')
+    .replace(MD_IMAGE, ' ')
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<\/?(p|div|br|li|ul|ol|h[1-6]|blockquote|section|article|tr|td|th)\b[^>]*>/gi, ' ')
     .replace(/<[^>]*>/g, '')) // inline tags (a, strong, …) vanish without adding a space
@@ -182,21 +186,34 @@ const link = (href, label) => `<a href="${escapeAttr(href)}" target="_blank" rel
 // Every attribute except a link's href is dropped. Anything else — and
 // the whole contents of script/style/iframe and friends — is removed.
 // Plain-text notes become paragraphs, with bare URLs turned into links.
+//
+// Images are dropped, since a feed can use them to track visitors, unless
+// `image(src)` is given: notes written for this site. It turns the src into
+// { src, srcset? }, or null to leave the image out. Write them as
+// ![what it shows](file.jpg) or <img src="file.jpg" alt="…">.
 const KEEP = new Set(['p', 'br', 'a', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'blockquote'])
 const AS_PARAGRAPH = new Set(['div', 'section', 'article'])
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const DROP_WITH_CONTENT = /<(script|style|iframe|object|embed|template|svg|math|noscript|textarea|select|button|form|head|title)\b[\s\S]*?<\/\1\s*>/gi
 
-export function sanitizeHtml(input) {
+export function sanitizeHtml(input, { image } = {}) {
   if (!input) return ''
   const src = String(input)
+  const img = (ref, alt) => {
+    const found = image?.(ref)
+    if (!found?.src) return ''
+    const set = found.srcset ? ` srcset="${escapeAttr(found.srcset)}" sizes="(max-width: 900px) 100vw, 840px"` : ''
+    return `<img src="${escapeAttr(found.src)}"${set} alt="${escapeAttr(alt)}" loading="lazy">`
+  }
 
   if (!/<\/?[a-z][^>]*>/i.test(src)) {
     return src.replace(/\r\n?/g, '\n').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
       .map((p) => {
-        // split on URLs first so the URL text itself is escaped exactly once
-        const parts = p.split(/(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g)
+        // split on images and URLs first so the URL text itself is escaped exactly once
+        const parts = p.split(/(!\[[^\]]*\]\(\s*[^()\s]+\s*\)|https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g)
         const html = parts.map((part, idx) => {
+          const pic = part.startsWith('![') && [...part.matchAll(MD_IMAGE)][0]
+          if (pic) return img(pic[2], pic[1])
           if (idx % 2 === 0) return escapeText(part)
           const href = safeHref(part)
           return href ? link(href, escapeText(part)) : escapeText(part)
@@ -206,6 +223,7 @@ export function sanitizeHtml(input) {
   }
 
   const cleaned = src.replace(/<!--[\s\S]*?-->/g, '').replace(DROP_WITH_CONTENT, '')
+    .replace(MD_IMAGE, (m, alt, ref) => `<img src="${escapeAttr(ref)}" alt="${escapeAttr(alt)}">`)
   let out = ''
   let last = 0
   const links = [] // per open <a>: did it get a safe href? (an unsafe one is dropped, text kept)
@@ -218,6 +236,11 @@ export function sanitizeHtml(input) {
     if (!t) continue
     const closing = !!t[1]
     const name = t[2].toLowerCase()
+    if (name === 'img') {
+      const attr = (a) => { const v = new RegExp(`\\b${a}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(t[3]); return v ? decodeHtml(v[1] ?? v[2] ?? v[3]) : '' }
+      out += img(attr('src'), attr('alt'))
+      continue
+    }
     if (HEADINGS.has(name)) { out += closing ? '</strong></p>' : '<p><strong>'; continue }
     if (AS_PARAGRAPH.has(name)) { out += closing ? '</p>' : '<p>'; continue }
     if (!KEEP.has(name)) continue

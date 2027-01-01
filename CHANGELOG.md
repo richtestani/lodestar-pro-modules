@@ -19,7 +19,12 @@ will silently do nothing.
   episode can be undone until it's committed; older ones are read-only. Needs a
   LodeStar newer than 0.7.1.
 - **Tour dates tab in `/__tools`**: add a show, with the same undo, and mark an
-  upcoming one sold out, cancelled or postponed. Past shows are locked.
+  upcoming one sold out, cancelled or postponed. Past shows are locked. A free
+  gig doesn't ask for a ticket link or price.
+- **`podcast`: images for episodes.** `image` can be a file in
+  `src/assets/images/`: it leads the episode on the site and, when it's square
+  and big enough, is its cover in podcast apps. Show notes can hold images too:
+  `![What it shows](file.jpg)`.
 - **Section motion: `effect: 'cut'`** wipes each section in along a slanted
   edge.
 - The installer writes `modules/pro/pack.json` (version, commit, date), so the

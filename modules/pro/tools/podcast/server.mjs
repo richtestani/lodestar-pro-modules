@@ -22,7 +22,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { feedKey, formatDuration, parseDuration } from '../../podcast/feed.js'
 import { mp3Duration, probe, readDuration } from '../../podcast/import.mjs'
-import { buildFeed, checkArtwork, groupWarnings, readEnv, toDate } from '../../podcast/publish.mjs'
+import { buildFeed, checkArtwork, coverProblem, feedImages, groupWarnings, readEnv, toDate } from '../../podcast/publish.mjs'
 
 const LIST = ['podcast', 'episodes']
 const TYPES = ['full', 'trailer', 'bonus']
@@ -74,7 +74,7 @@ async function state(ctx) {
   let errors = [], warnings = [], inFeed = null
   if (feedPath) {
     if (!siteUrl) errors.push("VITE_SITE_URL isn't set in .env.production, so the feed can't be made")
-    const r = buildFeed({ ...cfg, publish: { ...cfg.publish, path: feedPath } }, { siteUrl: siteUrl || 'https://example.com', artworkUrl: img ? 'https://example.com/art.jpg' : '', now })
+    const r = buildFeed({ ...cfg, publish: { ...cfg.publish, path: feedPath } }, { siteUrl: siteUrl || 'https://example.com', artworkUrl: img ? 'https://example.com/art.jpg' : '', now, images: feedImages(siteUrl, 'feed.xml') })
     errors = [...errors, ...r.errors]
     const names = { 'show.owner.email': 'the owner email', 'show.description': 'the description', 'show.author': 'the host or author', 'show.categories': 'the category list' }
     warnings = groupWarnings([...art.warnings, ...r.warnings]).map((w) => w.replace(/^show\.[\w.]+/, (k) => names[k] || k))
@@ -89,7 +89,7 @@ async function state(ctx) {
     counts: { live: episodes.filter((e) => e.stage === '').length, scheduled: episodes.filter((e) => e.date > now.toISOString()).length, pending: episodes.filter((e) => e.stage === 'new').length },
     feed: feedPath ? siteUrl + feedPath : '', audioBase: cfg.audioBase || '',
     next: { episode: next, season: latest?.season ?? null, file: nextFile(latest?.audio, next) },
-    settings: settingsOf(cfg), images: images(ctx),
+    settings: settingsOf(cfg), images: images(ctx), noteImages: images(ctx, /\.(jpe?g|png|webp|gif|avif)$/i),
   }
 }
 
@@ -173,12 +173,16 @@ async function add(ctx, body = {}) {
   const duration = parseDuration(text(body.duration, 20)) || file.duration
   if (text(body.duration, 20) && !parseDuration(text(body.duration, 20))) throw fail(400, 'Write the duration as 42:10 or 1:02:10.')
   const notes = text(body.notes)
+  const image = text(body.image, 300)
+  if (image && !images(ctx).includes(image)) throw fail(400, 'Pick a JPEG or PNG from src/assets/images/.')
+  const why = image && coverProblem(path.join(ctx.root, 'src/assets/images', image))
+  if (why) file.warnings.push(`The image shows on the site but not in podcast apps: ${why}.`)
 
   const ep = {
     id: `urn:uuid:${crypto.randomUUID()}`, title, date: date.toISOString(),
     audio: file.audio, length: file.length, type: file.type, ...(duration ? { duration } : {}),
     ...(season ? { season } : {}), ...(episode ? { episode } : {}), ...(episodeType !== 'full' ? { episodeType } : {}),
-    ...(notes ? { notes } : {}),
+    ...(image ? { image } : {}), ...(notes ? { notes } : {}),
   }
   const saved = await ctx.config.addItem(LIST, ep)
   ctx.log(`podcast: added "${title}"`)
@@ -219,8 +223,8 @@ function settingsOf(cfg) {
   const out = Object.fromEntries(Object.entries(SETTINGS).map(([k, s]) => [k, getIn(cfg, s.path) ?? (k === 'limit' ? 0 : k === 'explicit' ? false : ['categories', 'subscribe'].includes(k) ? [] : '')]))
   return { ...out, language: out.language || 'en-US' }
 }
-function images(ctx) {
-  try { return fs.readdirSync(path.join(ctx.root, 'src/assets/images')).filter((f) => /\.(jpe?g|png)$/i.test(f)).sort() } catch { return [] }
+function images(ctx, kind = /\.(jpe?g|png)$/i) {
+  try { return fs.readdirSync(path.join(ctx.root, 'src/assets/images')).filter((f) => kind.test(f)).sort() } catch { return [] }
 }
 
 async function settings(ctx, { changes } = {}) {

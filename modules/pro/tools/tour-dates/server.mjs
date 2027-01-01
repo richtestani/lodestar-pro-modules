@@ -50,7 +50,7 @@ async function state(ctx) {
 async function add(ctx, b = {}) {
   const s = Object.fromEntries(['date', 'endDate', 'time', 'venue', 'city', 'region', 'country', 'address', 'price', 'ticketUrl', 'status', 'image', 'note', 'name'].map((k) => [k, line(b[k], k === 'note' ? 1000 : 300)]))
   if (!isDay(s.date)) throw fail(400, 'Pick a date.')
-  if (!s.venue) throw fail(400, 'Where is it? Give the venue.')
+  if (!s.venue) throw fail(400, 'Where is it? Give the place.')
   if (s.endDate && (!isDay(s.endDate) || s.endDate < s.date)) throw fail(400, 'The last day should be on or after the first.')
   if (s.ticketUrl && !/^https?:\/\/[^\s]+$/i.test(s.ticketUrl)) throw fail(400, 'The ticket link needs a full address (https://…).')
   if (!STATUSES.includes(s.status)) throw fail(400, 'No such status.')

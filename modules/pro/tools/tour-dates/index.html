@@ -22,18 +22,18 @@
     <form id="add" autocomplete="off">
       <label class="f w2"><span>Date</span><input name="date" type="date" required></label>
       <label class="f w2"><span>Time</span><input name="time" placeholder="8:00 PM"></label>
-      <label class="f w2"><span>Status</span><select name="status"></select></label>
-      <label class="f"><span>Venue</span><input name="venue" required></label>
+      <label class="f w2"><span>Getting in</span><select name="status"><option value="free">Free, just show up</option><option value="on-sale">Tickets</option><option value="">Pay at the door</option></select></label>
+      <label class="f"><span>Place</span><input name="venue" required placeholder="Venue, bar, restaurant, festival…"></label>
       <label class="f w4"><span>City</span><input name="city"></label>
       <label class="f w2"><span>State or region</span><input name="region"></label>
-      <label class="f w4"><span>Ticket link</span><input name="ticketUrl" type="url" placeholder="https://…"></label>
-      <label class="f w2"><span>Price</span><input name="price" placeholder="$12 adv / $15 door"></label>
+      <label class="f w4" id="ticketField"><span>Ticket link (optional)</span><input name="ticketUrl" type="url" placeholder="https://…"></label>
+      <label class="f w2" id="priceField"><span>Price (optional)</span><input name="price" placeholder="$12 adv / $15 door"></label>
       <details>
         <summary>More details</summary>
         <div class="more">
           <label class="f w4"><span>Street address</span><input name="address"><small>Street only. Adds a map link.</small></label>
           <label class="f w2"><span>Last day</span><input name="endDate" type="date"><small>For a run of days.</small></label>
-          <label class="f w4"><span>Event name</span><input name="name"><small>Left blank, it's the performer at the venue.</small></label>
+          <label class="f w4"><span>Event name</span><input name="name"><small>Left blank, it's the performer at the place.</small></label>
           <label class="f w2"><span>Country</span><input name="country"></label>
           <label class="f w4"><span>Note</span><input name="note" placeholder="w/ special guest"><small>Public, like everything here. Keep fees and contacts out.</small></label>
           <label class="f w2"><span>Image</span><select name="image"></select></label>
@@ -68,7 +68,7 @@ function row(s) {
   if (pick) pick.value = s.status
   return h('li', {},
     h('div', { class: 'main' },
-      h('b', {}, s.name || s.venue || 'No venue'),
+      h('b', {}, s.name || s.venue || 'No place given'),
       h('span', {}, [s.valid ? day(s.date) + (s.endDate ? ` to ${day(s.endDate)}` : '') : `"${s.date}" isn't a date, so this show is skipped`, s.time, s.name && s.venue, s.place, s.price].filter(Boolean).join(' · '))),
     TAGS[s.stage] && h('span', { class: 'tag new' }, TAGS[s.stage]),
     pick || (s.status && s.status !== 'on-sale' ? h('span', { class: 'tag' }, STATUS.find(([v]) => v === s.status)?.[1] || s.status) : null),
@@ -97,7 +97,15 @@ function resetForm() {
   const f = $('add').elements
   f.region.value = S.suggest.region
   f.country.value = S.suggest.country
+  entry()
 }
+// Only ask for what this kind of gig has. What's hidden isn't sent.
+function entry() {
+  const f = $('add').elements
+  $('ticketField').hidden = f.ticketUrl.disabled = f.status.value !== 'on-sale'
+  $('priceField').hidden = f.price.disabled = f.status.value === 'free'
+}
+$('add').elements.status.addEventListener('change', entry)
 $('add').addEventListener('submit', async (e) => {
   e.preventDefault()
   $('addBtn').disabled = true
@@ -124,7 +132,6 @@ function setStatus(s, el) { el.disabled = true; act('status', { src: s.src, stat
 async function load() { S = await LodestarTools.get('tour-dates', 'state'); render() }
 load().then(() => {
   if (S.mode !== 'own') return
-  $('add').elements.status.replaceChildren(...options())
   $('add').elements.image.replaceChildren(...['', ...S.images].map((f) => h('option', { value: f }, f || 'None')))
   resetForm()
 }).catch((err) => say($('top'), 'bad', `Couldn't read the tour dates: ${err.message}`))

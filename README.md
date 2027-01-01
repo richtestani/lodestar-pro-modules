@@ -638,6 +638,22 @@ the podcast module, with any theme.
 3. Commit, then publish. The tab shows the command. Until you publish, only your
    copy of the site has the episode.
 
+**Images.** There are two places for them, and both use files from
+`src/assets/images/`:
+
+- **Episode image** (`image: 'loaf.jpg'`) leads the episode on the site. If it's
+  a square JPEG or PNG, 1400 to 3000 pixels, it's also the episode's cover in the
+  feed. Any other shape shows on the site only. Episodes without one use the
+  show's artwork. `thumbs: true` shows it in the episode list too.
+- **In the show notes**, write `![What it shows](oven.jpg)`, or use **Insert** in
+  the tab. They show on the site and in some apps (Overcast, Pocket Casts).
+  Apple Podcasts and Spotify leave them out, so the notes should make sense
+  without them.
+
+The build puts copies next to the feed (`/feed/podcast-images/`) at addresses
+that don't change. Images in the notes of a show hosted elsewhere are still
+removed, because they can be used to track visitors.
+
 **Undo** takes back an episode you just added, until you commit it. Older
 episodes can't be changed from the tab, and neither can ids or the feed address,
 because podcast apps rely on them. To correct one, edit the file by hand.
@@ -736,7 +752,8 @@ offer price. Check a live page with Google's Rich Results Test.
 
 **The Tour dates tab** in `/__tools` adds shows to this list. It works like the
 Podcast tab: nothing is live until you commit and publish, and **Undo** works
-until the commit. You can change an upcoming show's status at any time (sold
+until the commit. Choose how people get in and it asks only for what applies: a
+free gig at a bar needs no ticket link or price. You can change an upcoming show's status at any time (sold
 out, cancelled, postponed). Past shows are locked.
 
 **Keep private details out.** Everything in config ships in the site's

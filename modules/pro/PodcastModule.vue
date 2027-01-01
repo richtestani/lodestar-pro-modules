@@ -278,6 +278,13 @@ function withBase(ref) {
   return props.audioBase.replace(/\/+$/, '') + '/' + String(ref).split('/').map(encodeURIComponent).join('/')
 }
 
+// An image in this site's own show notes: a file in src/assets/images/, or a
+// full https address.
+function noteImage(ref) {
+  if (/^https?:\/\//i.test(ref)) return { src: ref }
+  return /^[^/\\:]+$/.test(ref) ? { src: asset(ref), srcset: srcset(ref) } : null
+}
+
 // hand-written episodes → the same shape the feed parser produces
 function fromConfig(e, i) {
   if (!e?.audio && !e?.src) {
@@ -290,7 +297,7 @@ function fromConfig(e, i) {
     audio: { url: withBase(e.audio || e.src), type: e.type || '' },
     duration: parseDuration(e.duration), season: e.season ?? null, episode: e.episode ?? null,
     episodeType: e.episodeType || 'full', image: e.image || '', link: e.link || '',
-    summary: e.summary || clip(plainText(raw), 240), notes: sanitizeHtml(raw),
+    summary: e.summary || clip(plainText(raw), 240), notes: sanitizeHtml(raw, { image: noteImage }), own: true,
   }
 }
 
@@ -315,7 +322,7 @@ const all = computed(() => {
       ...e,
       key,
       // sanitized again here: hand-edited snapshots and live fetches get the same treatment
-      notes: sanitizeHtml(e.notes),
+      notes: e.own ? e.notes : sanitizeHtml(e.notes),
       audioUrl: media(e.audio?.url),
       typeLabel: e.episodeType !== 'full' ? (props.typeLabels[e.episodeType] ?? TYPE_LABELS[e.episodeType] ?? '') : '',
       meta: [num, fmtDate(e.date), formatDuration(e.duration)].filter(Boolean),
@@ -521,6 +528,7 @@ function writeSchema() {
     name: e.title,
     datePublished: e.date ? e.date.slice(0, 10) : undefined,
     description: e.summary || undefined,
+    image: e.image ? absUrl(artFor(e)?.src) : undefined,
     url: episodeLink(e) || e.link || undefined,
     episodeNumber: e.episode ?? undefined,
     timeRequired: isoDuration(e.duration) || undefined,
@@ -631,6 +639,7 @@ onBeforeUnmount(() => {
 .pod-notes-body :deep(p) { margin: 0 0 0.75rem; }
 .pod-notes-body :deep(ul), .pod-notes-body :deep(ol) { margin: 0 0 0.75rem; padding-left: 1.25rem; }
 .pod-notes-body :deep(a) { color: var(--primary); }
+.pod-notes-body :deep(img) { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
 .pod-notes-body :deep(blockquote) { margin: 0 0 0.75rem; padding-left: 0.9rem; border-left: 3px solid var(--border); color: var(--text-muted); }
 .pod-link { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
 .pod-link:hover { color: var(--primary); }

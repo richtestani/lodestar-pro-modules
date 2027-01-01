@@ -11,6 +11,7 @@
 // hook) and writes into the built site:
 //   public/<path>.xml              the feed, e.g. public/feed/podcast.xml
 //   public/<path>-artwork.<ext>    the show artwork at a URL that never changes
+//   public/<path>-images/          episode covers and show-note images, the same way
 // and, for the server (not public):
 //   deploy/podcast/nginx.conf      serves the feed at its exact address
 //   deploy/podcast/htaccess.txt    the same for Apache, plus old-link redirects
@@ -99,10 +100,10 @@ function categoryXml(list) {
 // ── build the feed ──────────────────────────────────────────
 /**
  * @param {object} cfg   the podcast module's config (show, episodes, audioBase, publish)
- * @param {object} ctx   { siteUrl, artworkUrl, now }
+ * @param {object} ctx   { siteUrl, artworkUrl, now, images }   images: see feedImages()
  * @returns {{ xml: string, errors: string[], warnings: string[], count: number, scheduled: number, redirects: Array<[string,string]> }}
  */
-export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
+export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date(), images = null }) {
   const errors = [], warnings = []
   const show = cfg.show || {}
   const pub = cfg.publish || {}
@@ -151,7 +152,13 @@ export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
       } catch { /* not a URL — nothing to redirect */ }
     }
 
-    const notes = sanitizeHtml(ep.notes || ep.description || '')
+    const notes = sanitizeHtml(ep.notes || ep.description || '', { image: (ref) => {
+      const src = images ? images.url(ref) : /^https?:/i.test(ref) ? ref : ''
+      if (!src) warnings.push(`${label} has an image in its notes that isn't in src/assets/images/: ${ref}`)
+      return src ? { src } : null
+    } })
+    const cover = !ep.image ? {} : /^https?:\/\//.test(ep.image) ? { url: ep.image } : images?.cover(ep.image) || {}
+    if (cover.why) warnings.push(`${label} has a cover podcast apps won't get (${cover.why}) — the site still shows it`)
     const type = ep.type || (/\.m4a$/i.test(url) ? 'audio/x-m4a' : 'audio/mpeg')
     items.push({ date, xml: [
       '    <item>',
@@ -165,7 +172,7 @@ export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
       ep.episode != null ? `      <itunes:episode>${Number(ep.episode)}</itunes:episode>` : '',
       ep.episodeType && ep.episodeType !== 'full' ? `      <itunes:episodeType>${esc(ep.episodeType)}</itunes:episodeType>` : '',
       ep.explicit != null ? `      <itunes:explicit>${ep.explicit ? 'true' : 'false'}</itunes:explicit>` : '',
-      ep.image && /^https?:\/\//.test(ep.image) ? `      <itunes:image href="${esc(ep.image)}"/>` : '',
+      cover.url ? `      <itunes:image href="${esc(cover.url)}"/>` : '',
       notes ? `      <description>${cdata(notes)}</description>` : '',
       notes ? `      <content:encoded>${cdata(notes)}</content:encoded>` : '',
       '    </item>',
@@ -221,6 +228,39 @@ export function checkArtwork(img) {
   if (size && (size.w !== size.h || size.w < 1400 || size.w > 3000)) warnings.push(`show artwork is ${size.w}×${size.h} — Apple wants square, 1400–3000px`)
   if (buf.length > 512 * 1024) warnings.push(`show artwork is ${Math.round(buf.length / 1024)}KB — Apple recommends under 512KB`)
   return { file, ext, warnings }
+}
+
+// Is an image usable as an episode's cover in podcast apps? '' or why not.
+export function coverProblem(file) {
+  if (!/\.(jpe?g|png)$/i.test(file)) return 'apps take JPEG or PNG'
+  const size = imageSize(fs.readFileSync(file))
+  return !size || (size.w === size.h && size.w >= 1400 && size.w <= 3000) ? ''
+    : `it's ${size.w}×${size.h}, and Apple wants square, 1400–3000px`
+}
+
+// Images episodes use, by file name in src/assets/images/. They get a fixed
+// address next to the feed, like the show artwork: the site's own copies are
+// renamed whenever they change, and podcast apps remember addresses.
+// `files` collects what has to be copied: path under public/ → source.
+export function feedImages(siteUrl, xmlPath) {
+  const files = new Map()
+  const find = (ref) => (/^[^/\\:]+$/.test(ref) && ['src/assets/images', 'src/assets/media'].map((d) => path.join(ROOT, d, ref)).find((f) => fs.existsSync(f))) || ''
+  const url = (ref) => {
+    if (/^https?:\/\//i.test(ref)) return ref
+    const file = find(ref)
+    if (!file) return ''
+    const rel = `${xmlPath.replace(/\.(xml|rss)$/i, '')}-images/${path.basename(file)}`
+    files.set(rel, file)
+    return `${siteUrl}/${rel.split('/').map(encodeURIComponent).join('/')}`
+  }
+  return {
+    files, url,
+    cover(ref) {
+      const file = find(ref)
+      const why = file ? coverProblem(file) : `${ref} isn't in src/assets/images/`
+      return why ? { why } : { url: url(ref) }
+    },
+  }
 }
 
 // 185 episodes with the same gap become one line
@@ -318,7 +358,8 @@ async function main() {
     }
   }
 
-  const { xml, errors, warnings: w2, count, scheduled, redirects } = buildFeed({ ...cfg, publish: { ...pub, path: feedPath } }, { siteUrl, artworkUrl })
+  const images = feedImages(siteUrl, xmlPath)
+  const { xml, errors, warnings: w2, count, scheduled, redirects } = buildFeed({ ...cfg, publish: { ...pub, path: feedPath } }, { siteUrl, artworkUrl, images })
   warnings.push(...w2)
 
   if (errors.length) {
@@ -334,6 +375,15 @@ async function main() {
   fs.writeFileSync(outFile, xml)
   log(`${C.g}✓${C.r} ${siteUrl}${feedPath} ${C.dim}→ public/${xmlPath} (${count} episodes${scheduled ? `, ${scheduled} scheduled for later` : ''})${C.r}`)
   if (artworkUrl.startsWith(siteUrl)) log(`${C.g}✓${C.r} artwork ${C.dim}→ ${artworkUrl.slice(siteUrl.length + 1)}${C.r}`)
+
+  for (const [rel, file] of images.files) {
+    const to = path.join(OUT_DIR, rel)
+    fs.mkdirSync(path.dirname(to), { recursive: true })
+    fs.copyFileSync(file, to)
+    const kb = Math.round(fs.statSync(file).size / 1024)
+    if (kb > 1024) warnings.push(`${path.basename(file)} is ${(kb / 1024).toFixed(1)}MB — podcast apps download it at full size, so save a smaller copy`)
+  }
+  if (images.files.size) log(`${C.g}✓${C.r} ${images.files.size} episode image${images.files.size === 1 ? '' : 's'} ${C.dim}→ public/${path.dirname([...images.files.keys()][0])}/${C.r}`)
 
   const { nginx, apache } = serverFiles(feedPath, xmlPath, redirects)
   const deployDir = path.join(ROOT, 'deploy/podcast')
