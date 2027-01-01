@@ -86,6 +86,8 @@ export async function look(ctx) {
 
 // Settings left on a page win over the sitewide ones, which looks like the tab
 // isn't working. -> lines to show
+export const hasPage = async (ctx) => (await site(ctx)).sections.some((s) => s.slug)
+
 export async function strays(ctx) {
   const { sections } = await site(ctx)
   return sections.map((s) => [s.page, DATA.filter((k) => k in s.props)]).filter(([, k]) => k.length)
@@ -408,6 +410,9 @@ async function bringIn(ctx, url, say) {
       await ctx.config.set(['podcast', 'publish', 'path'], feedPath)
       await ctx.config.set(['podcast', 'episodes'], data.episodes)
       addFeedStep(ctx, tx)
+      const page = await episodesPage(ctx, tx, show.title)
+      await register(ctx, tx, { page: page.file })
+      if (page.slug) await ctx.config.set(['podcast', 'publish', 'page'], `/${page.slug}`)
       return { count }
     }
     const page = await episodesPage(ctx, tx, data.show.title)
@@ -431,6 +436,17 @@ export default {
   subscribe: [],
 }
 `
+
+// Every show needs a page for the full list: 'Show notes' and the feed link to it
+export async function addPage(ctx) {
+  const { moduleDefaults } = await site(ctx)
+  return change(ctx, async (tx) => {
+    const page = await episodesPage(ctx, tx, moduleDefaults.podcast?.show?.title || 'the podcast')
+    if (!page.file) throw fail(409, 'There is already a page for the episodes.')
+    await register(ctx, tx, { page: page.file })
+    await ctx.config.set(['podcast', 'publish', 'page'], `/${page.slug}`)
+  })
+}
 
 // ---- a list that's already in the project -----------------------
 
