@@ -357,7 +357,29 @@ a cart link in the nav bar. [Foxy](https://foxy.io) (FoxyCart) runs the cart,
 checkout and payments, so the site stays plain files with no server of its own.
 Needs a LodeStar newer than 0.8.1 for signed buttons.
 
-### Setting it up
+### The Shop tab
+
+Run `npm run dev`, open `/__tools` and choose **Shop**. Needs a LodeStar newer
+than 0.8.1.
+
+- **Setting up:** give your Foxy store's address, and choose a new Shop page or
+  a collection page the site already has. It writes the files described below.
+- **Checkout:** change the address, turn signed buttons on or off, and see
+  whether the signing key is in place (never the key itself). **Check the
+  connection** puts a test item in an empty cart at Foxy and says what's wrong if
+  it doesn't go in. Nothing is ordered.
+- **Products:** add one with its photo, options and price, change one, or mark it
+  sold out. A photo is made smaller and saved in `src/assets/images/`. In the
+  Options box, `Small, Large +$4, XL +$6 (sold out)` is three choices.
+
+Saving changes the files in this project only. Nothing is live until you commit
+and publish, and **Undo** takes back a product you added until you commit it. A
+product's web address can't change here. To delete one that's committed, take it
+out of the page's file.
+
+`shop: false` in `moduleDefaults` hides the tab on a site that won't sell.
+
+### Setting it up by hand
 
 1. Make a store at foxy.io. Testing is free until you take real orders.
 2. Add the settings:

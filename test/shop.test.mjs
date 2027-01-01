@@ -8,6 +8,7 @@ import test from 'node:test'
 import { describe, parsePrice, parseStore } from '../modules/pro/shop/foxy.js'
 import { hash, sign } from '../modules/pro/shop/sign.mjs'
 import { findKey, prepare } from '../modules/pro/shop/prepare.mjs'
+import { checkStore } from '../modules/pro/shop/check.mjs'
 
 // From the tests of Foxy's own Node SDK (foxy-sdk, tests/backend/Signer.test.ts), key '1'
 test("hashes match Foxy's published ones", () => {
@@ -83,4 +84,31 @@ test('the key is refused from a file git keeps', () => {
   fs.writeFileSync(path.join(dir, '.env.production'), 'FOXY_SECRET=abc\n')
   assert.match(findKey(dir, 'production', {}).problem, /git keeps/)
   fs.rmSync(dir, { recursive: true })
+})
+
+// How Foxy answered a real store with validation off is in `off` below
+test('the connection check reads Foxy’s answers', async (t) => {
+  const real = globalThis.fetch
+  t.after(() => { globalThis.fetch = real })
+  const answer = (fn) => { globalThis.fetch = async (url, o) => fn([...o.body], url) }
+  const json = (o) => new Response(JSON.stringify({ items: [], messages: { errors: [], warnings: [], info: [] }, ...o }))
+  const ask = (signed = true) => checkStore({ store: 'x', signed, key: signed ? 'k' : '' })
+  const name = (f) => f.find(([k]) => k.startsWith('name'))[1]
+
+  answer((f) => json({ items: [{ name: name(f) }] }))
+  assert.match((await ask()).title, /prices are protected/)
+  assert.match((await ask(false)).title, /aren't protected/)
+  answer((f) => json({ custom_fields: Object.fromEntries(f.map(([k, value]) => [k, { value }])) }))
+  assert.match((await ask()).title, /validation is off/)
+  answer(() => new Response('<h1>Invalid signature</h1>'))
+  assert.match((await ask()).title, /refused the signature/)
+  answer((f) => (name(f).includes('&') ? new Response('Invalid signature') : json({ items: [{ name: name(f) }] })))
+  assert.match((await ask()).title, /not for names with &/)
+  answer(() => new Response('', { status: 503 }))
+  assert.equal((await ask()).ok, null)
+  answer(() => new Response('', { status: 404 }))
+  assert.match((await ask()).title, /no store/)
+  answer(() => { throw new TypeError('fetch failed') })
+  assert.match((await ask()).title, /Couldn't reach/)
+  assert.match((await checkStore({ store: 'x', signed: true, key: '' })).title, /key is missing/)
 })

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop · LodeStar tools</title>
+<!-- The Shop tab in the dev toolbox (/__tools). Its API is ./server.mjs. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<link rel="stylesheet" href="/__tools/shop/list.css">
+<script src="/__tools/client.js"></script>
+<script src="/__tools/shop/list.js"></script>
+<style>
+.opts { grid-column: 1 / -1; display: grid; gap: 8px; }
+.opts .pair { grid-template-columns: minmax(90px, 1fr) 3fr auto; }
+.opts > span { font-weight: 550; }
+.opts small, .photo small { color: var(--ui-muted); font-size: 12px; }
+.photo { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.photo select { width: auto; max-width: 240px; }
+.pic { width: 56px; height: 56px; flex: none; border-radius: 6px; border: 1px solid var(--ui-line); background: var(--ui-field); object-fit: contain; }
+.rows .pic { width: 44px; height: 44px; }
+.drop { outline: 2px dashed var(--ui-accent); outline-offset: 6px; border-radius: 6px; }
+.key { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
+.key p { margin: 4px 0 0; color: var(--ui-muted); }
+.key ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.tools { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.tools input, .tools select { width: auto !important; }
+.head a, .msg a { color: inherit; } .head a { color: var(--ui-accent); }
+.actions { flex-wrap: wrap; }
+.photo select { min-width: 0; }
+.tag.bad { background: var(--ui-bad-bg); color: var(--ui-bad); }
+.hide { position: absolute; width: 1px !important; padding: 0 !important; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 640px) { .opts .pair { grid-template-columns: 1fr auto; } .opts .pair input:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Shop</h1>
+  <div class="sub" id="sub"></div>
+  <div class="msg" id="top" role="status" hidden></div>
+  <section class="card steps" id="steps" hidden></section>
+
+  <section class="card" id="setupCard" hidden>
+    <h2 id="setupTitle">Set up a shop</h2>
+    <div class="sub">Foxy runs the cart, checkout and payments. Testing is free, so you can make a store at foxy.io and come back with its address.</div>
+    <form id="setup" autocomplete="off">
+      <label class="f w3"><span>Foxy store address</span><input name="store" required placeholder="my-shop.foxycart.com"></label>
+      <label class="f w3" id="fromField"><span>Sell from</span><select name="from"></select></label>
+      <div class="actions"><button class="btn primary" id="setupBtn">Set up the shop</button><span>Makes the files for you. Nothing goes live until you publish.</span></div>
+      <div class="msg" id="setupMsg" role="status" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="storeCard" hidden>
+    <div class="head"><h2>Checkout</h2><a id="cart" target="_blank" rel="noopener">Open the cart</a></div>
+    <form id="settings" autocomplete="off">
+      <label class="f w4"><span>Foxy store address</span><input name="store" required></label>
+      <div class="f w2"><span>Prices</span><label class="tick"><input type="checkbox" name="signed"> Signed buttons</label></div>
+      <div class="actions"><button class="btn" id="settingsBtn" disabled>Save</button><button class="btn primary" type="button" id="checkBtn">Check the connection</button><span id="checkNote">Puts a test item in an empty cart. Nothing is ordered.</span></div>
+      <div class="msg" id="checkMsg" role="status" hidden></div>
+    </form>
+    <div class="key" id="key"></div>
+  </section>
+
+  <section class="card" id="addCard" hidden>
+    <h2 id="formTitle">Add a product</h2>
+    <form id="add" autocomplete="off">
+      <label class="f w3" id="pageField" hidden><span>Shop page</span><select name="page"></select></label>
+      <label class="f w4"><span>Name</span><input name="name" required maxlength="255"></label>
+      <label class="f w2"><span>Price</span><input name="price" required inputmode="decimal" placeholder="28"></label>
+      <div class="photo" id="photo">
+        <img class="pic" id="pic" alt="" hidden>
+        <input class="hide" id="file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
+        <button class="btn" type="button" id="choose">Choose a photo</button>
+        <label>or <select name="image" aria-label="A photo that's already in the project"></select></label>
+        <small id="photoNote">You can also drop one here. It's made smaller for the web.</small>
+      </div>
+      <label class="f"><span>Description</span><textarea name="description"></textarea><small>Leave a blank line between paragraphs.</small></label>
+      <div class="opts" id="opts"><span>Options</span><div id="optRows" style="display: grid; gap: 8px"></div><div><button class="btn" type="button" id="optAdd">Add an option</button></div><small>Commas between choices. Put +$4 after one that costs more, and (sold out) after one you're out of.</small></div>
+      <p class="opts" id="optsLocked" hidden></p>
+      <label class="f w3"><span>Category</span><input name="category" list="cats"><datalist id="cats"></datalist></label>
+      <label class="f w3"><span>Most per order</span><input name="maxQuantity" inputmode="numeric" placeholder="No limit"></label>
+      <details id="codeField"><summary>Product code</summary><div class="more"><label class="f w4"><span class="hide">Product code</span><input name="code"><small>Letters, numbers and dashes. Left blank, it's made from the name. Only needed to match a stock list.</small></label></div></details>
+      <div class="actions"><button class="btn primary" id="addBtn">Add product</button><button class="btn" type="button" id="cancel" hidden>Cancel</button><span>Saves to this project only. Nothing goes live until you publish.</span></div>
+      <div class="msg" id="addMsg" role="status" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="listCard" hidden>
+    <h2 id="listTitle">Products</h2>
+    <div class="tools"><input type="search" id="find" class="search" placeholder="Find a product" aria-label="Find a product"><select id="show" aria-label="Show"></select></div>
+    <ul class="rows" id="list"></ul>
+    <p class="empty" id="none" hidden></p>
+  </section>
+</div>
+
+<script type="module">
+const { $, h, say } = ListTool
+let S = null, editing = null, photo = null, preview = '', dirty = false
+const TAGS = { new: 'Not committed', waiting: 'Needs a publish' }
+const post = (action, body) => LodestarTools.post('shop', action, body)
+const urlOf = (p) => /^https?:/.test(p.image) ? p.image : p.picture === 'ok' ? `/src/assets/images/${encodeURIComponent(p.image)}` : p.picture === 'placeholder' ? `/src/assets/placeholders/${encodeURIComponent(p.image)}` : ''
+const all = () => S.shops.flatMap((s) => s.products.map((p) => ({ ...p, page: s.slug, pageName: s.name })))
+
+// ---- checkout
+function keyBox() {
+  const { signed } = S.settings
+  const box = $('key')
+  if (!signed) return box.replaceChildren(h('b', {}, 'Prices aren\'t protected'), h('p', {}, 'Anyone could change a price before adding an item to the cart. That\'s fine for testing. Turn on signed buttons before you take real orders.'))
+  if (S.keyProblem) return box.replaceChildren(h('b', {}, 'The signing key is in the wrong file'), h('p', {}, S.keyProblem))
+  if (S.hasKey) return box.replaceChildren(h('b', {}, 'Signing key found in .env.local'), h('p', {}, 'It stays on this computer. It never goes in the site or in git, and it isn\'t shown here.'))
+  box.replaceChildren(h('b', {}, 'The signing key is missing, so there are no cart buttons yet'),
+    h('ol', {},
+      h('li', {}, 'In Foxy\'s admin, turn on cart validation. Click the check button beside it: it isn\'t saved until you do.'),
+      h('li', {}, 'Copy the key from there into ', h('code', {}, '.env.local'), ', next to package.json, as a line of its own: ', h('code', {}, 'FOXY_SECRET=the-key')),
+      h('li', {}, 'Come back here and check the connection.')))
+}
+function settingsForm() {
+  const f = $('settings').elements
+  f.store.value = S.settings.store
+  f.signed.checked = S.settings.signed
+  settingsChanged()
+}
+function settingsChanged() {
+  const f = $('settings').elements
+  const changed = f.store.value.trim() !== S.settings.store || f.signed.checked !== S.settings.signed
+  $('settingsBtn').disabled = !changed
+  $('checkBtn').disabled = changed
+  $('checkNote').textContent = changed ? 'Save first, then check.' : 'Puts a test item in an empty cart. Nothing is ordered.'
+  return changed
+}
+$('settings').addEventListener('input', settingsChanged)
+$('settings').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const f = e.target.elements
+  $('settingsBtn').disabled = true
+  try { await post('settings', { store: f.store.value, signed: f.signed.checked }); await load(); settingsForm(); say($('checkMsg'), 'good', 'Saved. Check the connection to see if Foxy agrees.') } catch (err) { say($('checkMsg'), 'bad', err.message); settingsChanged() }
+})
+$('checkBtn').addEventListener('click', async () => {
+  $('checkBtn').disabled = true
+  say($('checkMsg'), 'warn', 'Asking Foxy…')
+  try {
+    const r = await post('check', {})
+    say($('checkMsg'), r.ok === true ? 'good' : r.ok === false ? 'bad' : 'warn', `${r.title}\n${r.text}`)
+  } catch (err) { say($('checkMsg'), 'bad', err.message) }
+  settingsChanged()
+})
+
+// ---- the product form
+function optionRow(o = { name: '', values: '' }) {
+  const row = h('div', { class: 'pair' },
+    h('input', { value: o.name, placeholder: 'Size', 'aria-label': 'Option name' }),
+    h('input', { value: o.values, placeholder: 'Small, Medium, Large +$4', 'aria-label': 'Choices' }),
+    h('button', { class: 'btn', type: 'button', onclick: () => { row.remove(); dirty = true } }, 'Remove'))
+  return row
+}
+$('optAdd').addEventListener('click', () => { const r = optionRow(); $('optRows').append(r); r.firstChild.focus() })
+function showPic(src) { $('pic').hidden = !src; if (src) $('pic').src = src }
+function setPhoto(next, note) {
+  if (preview) URL.revokeObjectURL(preview)
+  photo = next
+  preview = next ? URL.createObjectURL(next.blob) : ''
+  const f = $('add').elements
+  const picked = all().find((p) => p.image === f.image.value)
+  showPic(preview || (f.image.value ? (picked && urlOf(picked)) || `/src/assets/images/${encodeURIComponent(f.image.value)}` : ''))
+  $('photoNote').textContent = note || "You can also drop one here. It's made smaller for the web."
+}
+// At most 1600px and small enough to send. Cut-outs keep their see-through parts.
+async function shrink(file) {
+  let img
+  try { img = await createImageBitmap(file) } catch { throw new Error("That file couldn't be read as a photo. Try a JPG, PNG or WebP.") }
+  const from = `${img.width} x ${img.height}`
+  for (const [max, q] of [[1600, 0.86], [1600, 0.72], [1200, 0.75], [900, 0.7]]) {
+    const k = Math.min(1, max / Math.max(img.width, img.height))
+    const draw = (bg) => {
+      const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
+      const x = c.getContext('2d')
+      if (bg) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height) }
+      x.drawImage(img, 0, 0, c.width, c.height)
+      return c
+    }
+    const blob = (c, type) => new Promise((ok) => c.toBlob(ok, type, q))
+    let b = await blob(draw(), 'image/webp') // Safari can't, and gives a PNG back
+    if (b?.type !== 'image/webp' && (file.type !== 'image/png' || b?.size > 650e3)) b = await blob(draw(true), 'image/jpeg')
+    if (b && b.size <= 650e3) return { blob: b, type: b.type, small: Math.max(img.width, img.height) < 800, from }
+  }
+  throw new Error("That photo couldn't be made small enough.")
+}
+async function take(file) {
+  if (!file) return
+  try {
+    const p = await shrink(file)
+    dirty = true
+    $('add').elements.image.value = ''
+    setPhoto(p, p.small ? `${file.name} is only ${p.from}, so it may look soft on a product page. 1,000 pixels or more is better.` : `${file.name}, ready to save.`)
+  } catch (err) { setPhoto(photo, err.message) }
+  $('file').value = ''
+}
+$('choose').addEventListener('click', () => $('file').click())
+$('file').addEventListener('change', () => take($('file').files[0]))
+for (const ev of ['dragover', 'dragleave', 'drop']) $('photo').addEventListener(ev, (e) => { e.preventDefault(); $('photo').classList.toggle('drop', ev === 'dragover'); if (ev === 'drop') take(e.dataTransfer.files[0]) })
+for (const ev of ['dragover', 'drop']) addEventListener(ev, (e) => e.preventDefault()) // a near miss shouldn't open the photo instead
+$('add').elements.image.addEventListener('change', () => setPhoto(null))
+$('add').addEventListener('input', () => { dirty = true })
+
+function fillForm(p) {
+  editing = p || null
+  const f = $('add').elements
+  const page = f.page.value
+  $('add').reset()
+  f.page.replaceChildren(...S.shops.filter((s) => !s.problem).map((s) => h('option', { value: s.slug }, s.name)))
+  if (p || page) f.page.value = p ? p.page : page
+  if (!f.page.value) f.page.selectedIndex = 0
+  $('pageField').hidden = f.page.options.length < 2 || !!p
+  f.image.replaceChildren(h('option', { value: '' }, p && p.picture !== 'none' ? 'No photo' : 'one in the project'), ...[...new Set([...(p?.image ? [p.image] : []), ...S.images])].map((x) => h('option', { value: x }, x)))
+  $('cats').replaceChildren(...S.categories.map((c) => h('option', { value: c })))
+  for (const k of ['name', 'price', 'description', 'category', 'maxQuantity', 'image']) f[k].value = p?.[k] ?? ''
+  const locked = p && !p.options
+  $('opts').hidden = locked
+  $('optsLocked').hidden = !locked
+  if (locked) $('optsLocked').textContent = `Its options (${p.choices}) have details this form can't show. Change them in ${S.shops.find((s) => s.slug === p.page).file}.`
+  $('optRows').replaceChildren(...(p?.options || []).map(optionRow))
+  $('codeField').hidden = !!p
+  $('formTitle').textContent = p ? `Change ${p.name}` : 'Add a product'
+  $('addBtn').textContent = p ? 'Save changes' : 'Add product'
+  $('cancel').hidden = !p
+  setPhoto(null)
+  dirty = false
+}
+$('cancel').addEventListener('click', () => { fillForm(); say($('addMsg')) })
+function change(p) {
+  if (dirty && !confirm('Leave what you were typing? It isn\'t saved.')) return
+  fillForm(p)
+  say($('addMsg'))
+  $('addCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  $('add').elements.name.focus({ preventScroll: true })
+}
+const base64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob) })
+$('add').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('addBtn').disabled = true
+  say($('addMsg'))
+  const v = ListTool.values($('add'))
+  const { page, code, ...product } = v
+  if (!$('opts').hidden) product.options = [...$('optRows').children].map((r) => ({ name: r.children[0].value, values: r.children[1].value }))
+  if (!editing && code) product.code = code
+  const was = editing
+  try {
+    const r = await post(was ? 'edit' : 'add', { page: was ? was.page : page, src: was?.src, product, photo: photo ? { type: photo.type, data: await base64(photo.blob) } : undefined })
+    await load()
+    fillForm()
+    const live = was ? `/${was.page}/${was.slug}` : `/${page}/${r.slug}`
+    say($('addMsg'), 'good', was ? (r.same ? `Nothing was different, so ${v.name} is as it was.` : `Saved ${v.name}. It isn't live yet.`) : `Added ${v.name}. It isn't live yet. `)
+    if (!r.same) $('addMsg').append(' ', h('a', { href: live, target: '_blank', rel: 'noopener' }, 'See its page'))
+  } catch (err) { say($('addMsg'), 'bad', err.message) }
+  $('addBtn').disabled = false
+})
+
+// ---- the list
+function row(p) {
+  const src = urlOf(p)
+  const stock = p.src && h('select', { 'aria-label': `Stock of ${p.name}`, onchange: (e) => setStock(p, e.target) }, h('option', { value: '' }, 'For sale'), h('option', { value: 'out' }, 'Sold out'))
+  if (stock) stock.value = p.soldOut ? 'out' : ''
+  return h('li', {},
+    src ? h('img', { class: 'pic', src, alt: '', loading: 'lazy' }) : h('span', { class: 'pic' }),
+    h('div', { class: 'main' }, h('b', {}, p.name), h('span', {}, [p.price, p.category, p.choices, S.shops.length > 1 && p.pageName].filter(Boolean).join(' · ')), p.problem && h('span', { style: 'display: block; color: var(--ui-bad)' }, p.problem)),
+    p.picture !== 'ok' && h('span', { class: p.picture === 'missing' ? 'tag bad' : 'tag' }, { none: 'No photo', placeholder: 'Sample photo', missing: 'Photo missing' }[p.picture]),
+    TAGS[p.stage] && h('span', { class: 'tag new' }, TAGS[p.stage]),
+    stock,
+    p.src && h('button', { class: 'btn', type: 'button', 'aria-label': `Change ${p.name}`, onclick: () => change(p) }, 'Change'),
+    p.canUndo && h('button', { class: 'btn', type: 'button', 'aria-label': `Undo adding ${p.name}`, onclick: (e) => undo(p, e.currentTarget) }, 'Undo'))
+}
+const FILTERS = [['', 'Everything', () => true], ['out', 'Sold out', (p) => p.soldOut], ['photo', 'Needs a photo', (p) => p.picture !== 'ok'], ['not-live', 'Not live yet', (p) => p.stage]]
+function list() {
+  const q = $('find').value.trim().toLowerCase(), show = $('show').value
+  const products = all()
+  const keep = show.startsWith('cat:') ? (p) => p.category === show.slice(4) : FILTERS.find(([v]) => v === show)[2]
+  const rows = products.filter((p) => keep(p) && (!q || `${p.name} ${p.category} ${p.slug}`.toLowerCase().includes(q)))
+  $('listTitle').textContent = `Products (${products.length})`
+  $('list').replaceChildren(...rows.map(row))
+  $('none').hidden = rows.length > 0
+  $('none').textContent = products.length ? 'Nothing matches.' : 'No products yet. Add the first one above.'
+}
+$('find').addEventListener('input', list)
+$('show').addEventListener('change', list)
+async function act(action, body, done) {
+  try { await post(action, body); say($('top'), 'good', done) } catch (err) { say($('top'), 'bad', err.message) }
+  await load()
+}
+async function undo(p, btn) {
+  btn.disabled = true
+  await act('undo', { page: p.page, src: p.src }, `Took back ${p.name}.`)
+  if (editing?.slug === p.slug) fillForm()
+}
+async function setStock(p, el) {
+  el.disabled = true
+  await act('edit', { page: p.page, src: p.src, product: { soldOut: el.value === 'out' } }, `${p.name} is ${el.value ? 'sold out' : 'for sale again'}. Commit and publish to put it live.`)
+  if (editing?.slug === p.slug) editing = all().find((x) => x.page === p.page && x.slug === p.slug)
+}
+
+// ---- setting up
+$('setup').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('setupBtn').disabled = true
+  const v = ListTool.values(e.target)
+  try {
+    const r = await post('setup', v)
+    await load(); start()
+    say($('top'), 'good', `The shop is at /${r.slug}. Next, the signing key and your first product.`)
+  } catch (err) { say($('setupMsg'), 'bad', err.message) }
+  $('setupBtn').disabled = false
+})
+
+function render() {
+  const shop = S.mode === 'shop'
+  for (const id of ['storeCard', 'addCard', 'listCard']) $(id).hidden = !shop
+  $('setupCard').hidden = S.mode !== 'none'
+  if (S.mode === 'old') return say($('top'), 'warn', 'The Shop tab needs a newer LodeStar. Run npm run update, then restart npm run dev.')
+  if (!shop) return
+  $('sub').textContent = `Products are kept in ${S.shops.map((s) => s.file).filter(Boolean).join(' and ')}`
+  const stuck = S.shops.filter((s) => s.problem)
+  $('addCard').hidden = stuck.length === S.shops.length
+  const trouble = [S.problems.length && `The site won't build until this is fixed:\n${S.problems.join('\n')}`, stuck.length && `Some products can't be changed here. ${stuck.map((s) => s.problem).join('\n')}`].filter(Boolean)
+  if (trouble.length) say($('top'), 'warn', trouble.join('\n'))
+  $('cart').hidden = !S.settings.cart
+  $('cart').href = S.settings.cart
+  keyBox()
+  const was = $('show').value
+  $('show').replaceChildren(...FILTERS.map(([v, t, f]) => h('option', { value: v }, v ? `${t} (${all().filter(f).length})` : t)), S.categories.length && h('optgroup', { label: 'Category' }, S.categories.map((c) => h('option', { value: `cat:${c}` }, c))) || '')
+  $('show').value = was
+  if (!$('show').value) $('show').selectedIndex = 0
+  list()
+  const fresh = all().filter((p) => p.stage === 'new')
+  ListTool.nextSteps($('steps'), { count: S.pending.length, title: 'Shop changes saved, not live yet', file: S.pending, message: fresh.length === 1 ? `Shop: ${fresh[0].name}` : 'Update the shop' })
+}
+function start() {
+  if (S.mode === 'shop') { settingsForm(); return fillForm() }
+  if (S.mode !== 'none') return
+  const f = $('setup').elements
+  f.store.value = S.store
+  f.from.replaceChildren(h('option', { value: '' }, 'A new Shop page'), ...S.others.map((o) => h('option', { value: o.slug }, `${o.name} (${o.count} item${o.count === 1 ? '' : 's'})`)))
+  $('fromField').hidden = S.selling.length > 0
+  if (S.selling.length) $('setupTitle').textContent = `Connect ${S.selling.join(' and ')} to Foxy`
+}
+async function load() { S = await LodestarTools.get('shop', 'state'); render() }
+load().then(start).catch((err) => say($('top'), 'bad', `Couldn't read the shop: ${err.message}`))
+addEventListener('focus', () => { if (S) load().then(() => { if (S.mode === 'shop' && !$('settings').elements.store.value) start() }).catch(() => {}) })
+</script>
+</body>
+</html>

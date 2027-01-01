@@ -13,6 +13,10 @@ will silently do nothing.
 ## [Unreleased]
 
 ### Added
+- **Shop tab in `/__tools`.** Sets up a shop without editing any files, adds and
+  changes products, marks them sold out, and checks the connection to Foxy: it
+  says whether the address is wrong, cart validation is off, or the key doesn't
+  match. Needs a LodeStar newer than 0.8.1. See README → Shop.
 - **Shop, with Foxy (FoxyCart).** The `addToCart` module sells a collection's
   items, with options, price differences, quantities and sold-out items, and a cart
   link with a count goes in the nav bar. Buttons are signed when the site is
