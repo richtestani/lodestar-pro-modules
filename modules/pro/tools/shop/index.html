@@ -15,6 +15,7 @@
 .opts > span { font-weight: 550; }
 .opts small, .photo small { color: var(--ui-muted); font-size: 12px; }
 .photo { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.photo .label { flex: 0 0 100%; margin-bottom: -8px; font-weight: 550; }
 .photo select { width: auto; max-width: 240px; }
 .pic { width: 56px; height: 56px; flex: none; border-radius: 6px; border: 1px solid var(--ui-line); background: var(--ui-field); object-fit: contain; }
 .rows .pic { width: 44px; height: 44px; }
@@ -67,10 +68,11 @@
       <label class="f w3" id="pageField" hidden><span>Shop page</span><select name="page"></select></label>
       <label class="f w4"><span>Name</span><input name="name" required maxlength="255"></label>
       <label class="f w2"><span>Price</span><input name="price" required inputmode="decimal" placeholder="28"></label>
-      <div class="photo" id="photo">
+      <div class="photo" id="photo" role="group" aria-labelledby="photoLabel">
+        <span class="label" id="photoLabel">Photo</span>
         <img class="pic" id="pic" alt="" hidden>
         <input class="hide" id="file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
-        <button class="btn" type="button" id="choose">Choose a photo</button>
+        <button class="btn" type="button" id="choose">Upload a photo</button>
         <label>or <select name="image" aria-label="A photo that's already in the project"></select></label>
         <small id="photoNote">You can also drop one here. It's made smaller for the web.</small>
       </div>
