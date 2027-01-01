@@ -132,6 +132,7 @@ if (modulesOk && componentsOk) {
   } else {
     console.log(`Section motion: set enabled: true in src/config/motion.js to turn it on.`)
   }
+  console.log(`Podcast and tour dates each have a tab in /__tools once the site uses them (LodeStar after 0.7.1).`)
   console.log(`Podcast feeds: run \`node src/modules/pro/podcast/sync.mjs\` to save episodes before building — or add it as a prebuild step:`)
   console.log(`  npm pkg set scripts.podcast="node src/modules/pro/podcast/sync.mjs" scripts.prebuild="npm run podcast"`)
   console.log(`Publishing the site's own podcast feed (publish: { path } in config/modules/podcast.js):`)

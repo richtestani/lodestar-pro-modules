@@ -13,8 +13,22 @@ will silently do nothing.
 ## [Unreleased]
 
 ### Added
+- **Podcast tab in `/__tools`**, on any site that uses the podcast module: add
+  an episode (the file is checked, and its size and length read for you), see
+  what's in the feed and what needs fixing, and change the show's settings. An
+  episode can be undone until it's committed; older ones are read-only. Needs a
+  LodeStar newer than 0.7.1.
+- **Tour dates tab in `/__tools`**: add a show, with the same undo, and mark an
+  upcoming one sold out, cancelled or postponed. Past shows are locked. A free
+  gig doesn't ask for a ticket link or price.
+- **`podcast`: images for episodes.** `image` can be a file in
+  `src/assets/images/`: it leads the episode on the site and, when it's square
+  and big enough, is its cover in podcast apps. Show notes can hold images too:
+  `![What it shows](file.jpg)`.
 - **Section motion: `effect: 'cut'`** wipes each section in along a slanted
   edge.
+- **`podcast/useEpisodes.js`**: the podcast module's episode list as a
+  composable, shared with the podcast themes in lodestar-pro-themes.
 - The installer writes `modules/pro/pack.json` (version, commit, date), so the
   Add-ons tool in `/__tools` can tell when there's an update.
 
@@ -29,6 +43,9 @@ will silently do nothing.
   `version`, so new sites no longer get a false "too old" warning.
 
 ### Fixed
+- **`podcast`: a scheduled episode appeared on the page before it was in the
+  feed.** Both now wait for the first build after its date (needs a LodeStar
+  newer than 0.7.1). A date without a time means noon UTC in both.
 - **`mega` nav: pages could slide sideways on phones.** The closed menu waited
   just off the right edge, where iPhones can drag to it. It now stays on
   screen, clipped shut.

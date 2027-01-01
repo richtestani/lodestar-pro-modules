@@ -11,6 +11,7 @@
 // hook) and writes into the built site:
 //   public/<path>.xml              the feed, e.g. public/feed/podcast.xml
 //   public/<path>-artwork.<ext>    the show artwork at a URL that never changes
+//   public/<path>-images/          episode covers and show-note images, the same way
 // and, for the server (not public):
 //   deploy/podcast/nginx.conf      serves the feed at its exact address
 //   deploy/podcast/htaccess.txt    the same for Apache, plus old-link redirects
@@ -46,7 +47,7 @@ const clean = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\
 const cdata = (s) => `<![CDATA[${clean(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`
 const tag = (name, value, attrs = '') => (value === '' || value == null ? '' : `<${name}${attrs}>${esc(clean(value))}</${name}>`)
 
-function readEnv(m) {
+export function readEnv(m) {
   const file = path.join(ROOT, `.env.${m}`)
   const out = {}
   if (!fs.existsSync(file)) return out
@@ -59,7 +60,7 @@ function readEnv(m) {
 
 // 'YYYY-MM-DD' alone → noon UTC that day, so no time zone moves it to
 // the day before; anything with a time is used as written
-function toDate(v) {
+export function toDate(v) {
   if (!v) return null
   const s = String(v).trim()
   const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T12:00:00Z` : s)
@@ -99,10 +100,10 @@ function categoryXml(list) {
 // ── build the feed ──────────────────────────────────────────
 /**
  * @param {object} cfg   the podcast module's config (show, episodes, audioBase, publish)
- * @param {object} ctx   { siteUrl, artworkUrl, now }
+ * @param {object} ctx   { siteUrl, artworkUrl, now, images }   images: see feedImages()
  * @returns {{ xml: string, errors: string[], warnings: string[], count: number, scheduled: number, redirects: Array<[string,string]> }}
  */
-export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
+export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date(), images = null }) {
   const errors = [], warnings = []
   const show = cfg.show || {}
   const pub = cfg.publish || {}
@@ -151,7 +152,13 @@ export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
       } catch { /* not a URL — nothing to redirect */ }
     }
 
-    const notes = sanitizeHtml(ep.notes || ep.description || '')
+    const notes = sanitizeHtml(ep.notes || ep.description || '', { image: (ref) => {
+      const src = images ? images.url(ref) : /^https?:/i.test(ref) ? ref : ''
+      if (!src) warnings.push(`${label} has an image in its notes that isn't in src/assets/images/: ${ref}`)
+      return src ? { src } : null
+    } })
+    const cover = !ep.image ? {} : /^https?:\/\//.test(ep.image) ? { url: ep.image } : images?.cover(ep.image) || {}
+    if (cover.why) warnings.push(`${label} has a cover podcast apps won't get (${cover.why}) — the site still shows it`)
     const type = ep.type || (/\.m4a$/i.test(url) ? 'audio/x-m4a' : 'audio/mpeg')
     items.push({ date, xml: [
       '    <item>',
@@ -165,7 +172,7 @@ export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
       ep.episode != null ? `      <itunes:episode>${Number(ep.episode)}</itunes:episode>` : '',
       ep.episodeType && ep.episodeType !== 'full' ? `      <itunes:episodeType>${esc(ep.episodeType)}</itunes:episodeType>` : '',
       ep.explicit != null ? `      <itunes:explicit>${ep.explicit ? 'true' : 'false'}</itunes:explicit>` : '',
-      ep.image && /^https?:\/\//.test(ep.image) ? `      <itunes:image href="${esc(ep.image)}"/>` : '',
+      cover.url ? `      <itunes:image href="${esc(cover.url)}"/>` : '',
       notes ? `      <description>${cdata(notes)}</description>` : '',
       notes ? `      <content:encoded>${cdata(notes)}</content:encoded>` : '',
       '    </item>',
@@ -206,6 +213,65 @@ export function buildFeed(cfg, { siteUrl, artworkUrl, now = new Date() }) {
   ].filter((l) => l !== '').join('\n')
 
   return { xml, errors, warnings, count: listed.length, scheduled, redirects }
+}
+
+// The show artwork file, and what Apple would object to. Shared with the
+// toolbox's Podcast tab. -> { file: '' when it's missing, ext, warnings }
+export function checkArtwork(img) {
+  const file = ['src/assets/images', 'src/assets/media'].map((d) => path.join(ROOT, d, img)).find((f) => fs.existsSync(f)) || ''
+  if (!file) return { file, ext: '', warnings: [`show artwork "${img}" isn't in src/assets/images/`] }
+  const warnings = []
+  const ext = path.extname(file).toLowerCase().replace('.jpeg', '.jpg')
+  const buf = fs.readFileSync(file)
+  const size = imageSize(buf)
+  if (!['.jpg', '.png'].includes(ext)) warnings.push(`show artwork is ${ext} — Apple accepts JPEG or PNG only`)
+  if (size && (size.w !== size.h || size.w < 1400 || size.w > 3000)) warnings.push(`show artwork is ${size.w}×${size.h} — Apple wants square, 1400–3000px`)
+  if (buf.length > 512 * 1024) warnings.push(`show artwork is ${Math.round(buf.length / 1024)}KB — Apple recommends under 512KB`)
+  return { file, ext, warnings }
+}
+
+// Is an image usable as an episode's cover in podcast apps? '' or why not.
+export function coverProblem(file) {
+  if (!/\.(jpe?g|png)$/i.test(file)) return 'apps take JPEG or PNG'
+  const size = imageSize(fs.readFileSync(file))
+  return !size || (size.w === size.h && size.w >= 1400 && size.w <= 3000) ? ''
+    : `it's ${size.w}×${size.h}, and Apple wants square, 1400–3000px`
+}
+
+// Images episodes use, by file name in src/assets/images/. They get a fixed
+// address next to the feed, like the show artwork: the site's own copies are
+// renamed whenever they change, and podcast apps remember addresses.
+// `files` collects what has to be copied: path under public/ → source.
+export function feedImages(siteUrl, xmlPath) {
+  const files = new Map()
+  const find = (ref) => (/^[^/\\:]+$/.test(ref) && ['src/assets/images', 'src/assets/media'].map((d) => path.join(ROOT, d, ref)).find((f) => fs.existsSync(f))) || ''
+  const url = (ref) => {
+    if (/^https?:\/\//i.test(ref)) return ref
+    const file = find(ref)
+    if (!file) return ''
+    const rel = `${xmlPath.replace(/\.(xml|rss)$/i, '')}-images/${path.basename(file)}`
+    files.set(rel, file)
+    return `${siteUrl}/${rel.split('/').map(encodeURIComponent).join('/')}`
+  }
+  return {
+    files, url,
+    cover(ref) {
+      const file = find(ref)
+      const why = file ? coverProblem(file) : `${ref} isn't in src/assets/images/`
+      return why ? { why } : { url: url(ref) }
+    },
+  }
+}
+
+// 185 episodes with the same gap become one line
+export function groupWarnings(warnings) {
+  const grouped = new Map() // key → [count, first original message]
+  for (const w of warnings) {
+    const key = w.replace(/^episode #\d+ (".*" )?(?=has )/, 'episode ')
+    const g = grouped.get(key)
+    grouped.set(key, g ? [g[0] + 1, g[1]] : [1, w])
+  }
+  return [...grouped].map(([key, [n, first]]) => (n > 1 ? `${n} episodes: ${key.replace(/^episode /, '')}` : first))
 }
 
 // ── server config for the feed's exact address ──────────────
@@ -282,23 +348,18 @@ async function main() {
     artworkUrl = img
     warnings.push(`show artwork is linked from ${new URL(img).host} — copy it into src/assets/images/ so it doesn't vanish with the old site`)
   } else if (img) {
-    const src = ['src/assets/images', 'src/assets/media'].map((d) => path.join(ROOT, d, img)).find((f) => fs.existsSync(f))
-    if (!src) warnings.push(`show artwork "${img}" isn't in src/assets/images/`)
-    else {
-      const ext = path.extname(src).toLowerCase().replace('.jpeg', '.jpg')
+    const { file: src, ext, warnings: w } = checkArtwork(img)
+    warnings.push(...w)
+    if (src) {
       const rel = xmlPath.replace(/\.(xml|rss)$/i, '') + '-artwork' + ext
       fs.mkdirSync(path.dirname(path.join(OUT_DIR, rel)), { recursive: true })
       fs.copyFileSync(src, path.join(OUT_DIR, rel))
       artworkUrl = `${siteUrl}/${rel}`
-      const buf = fs.readFileSync(src)
-      const size = imageSize(buf)
-      if (!['.jpg', '.png'].includes(ext)) warnings.push(`show artwork is ${ext} — Apple accepts JPEG or PNG only`)
-      if (size && (size.w !== size.h || size.w < 1400 || size.w > 3000)) warnings.push(`show artwork is ${size.w}×${size.h} — Apple wants square, 1400–3000px`)
-      if (buf.length > 512 * 1024) warnings.push(`show artwork is ${Math.round(buf.length / 1024)}KB — Apple recommends under 512KB`)
     }
   }
 
-  const { xml, errors, warnings: w2, count, scheduled, redirects } = buildFeed({ ...cfg, publish: { ...pub, path: feedPath } }, { siteUrl, artworkUrl })
+  const images = feedImages(siteUrl, xmlPath)
+  const { xml, errors, warnings: w2, count, scheduled, redirects } = buildFeed({ ...cfg, publish: { ...pub, path: feedPath } }, { siteUrl, artworkUrl, images })
   warnings.push(...w2)
 
   if (errors.length) {
@@ -315,6 +376,15 @@ async function main() {
   log(`${C.g}✓${C.r} ${siteUrl}${feedPath} ${C.dim}→ public/${xmlPath} (${count} episodes${scheduled ? `, ${scheduled} scheduled for later` : ''})${C.r}`)
   if (artworkUrl.startsWith(siteUrl)) log(`${C.g}✓${C.r} artwork ${C.dim}→ ${artworkUrl.slice(siteUrl.length + 1)}${C.r}`)
 
+  for (const [rel, file] of images.files) {
+    const to = path.join(OUT_DIR, rel)
+    fs.mkdirSync(path.dirname(to), { recursive: true })
+    fs.copyFileSync(file, to)
+    const kb = Math.round(fs.statSync(file).size / 1024)
+    if (kb > 1024) warnings.push(`${path.basename(file)} is ${(kb / 1024).toFixed(1)}MB — podcast apps download it at full size, so save a smaller copy`)
+  }
+  if (images.files.size) log(`${C.g}✓${C.r} ${images.files.size} episode image${images.files.size === 1 ? '' : 's'} ${C.dim}→ public/${path.dirname([...images.files.keys()][0])}/${C.r}`)
+
   const { nginx, apache } = serverFiles(feedPath, xmlPath, redirects)
   const deployDir = path.join(ROOT, 'deploy/podcast')
   fs.mkdirSync(deployDir, { recursive: true })
@@ -322,15 +392,8 @@ async function main() {
   fs.writeFileSync(path.join(deployDir, 'htaccess.txt'), apache)
   log(`${C.g}✓${C.r} server config ${C.dim}→ deploy/podcast/nginx.conf, htaccess.txt${redirects.length ? ` (with ${redirects.length} old-link redirects)` : ''}${C.r}`)
 
-  // group repeated per-episode warnings so 185 missing durations is one line
-  const grouped = new Map() // key → [count, first original message]
-  for (const w of warnings) {
-    const key = w.replace(/^episode #\d+ "[^"]*" /, 'episode ')
-    const g = grouped.get(key)
-    grouped.set(key, g ? [g[0] + 1, g[1]] : [1, w])
-  }
-  if (grouped.size) log()
-  for (const [key, [n, first]] of grouped) log(`${C.y}! ${n > 1 ? `${n} episodes: ${key.replace(/^episode /, '')}` : first}${C.r}`)
+  if (warnings.length) log()
+  for (const w of groupWarnings(warnings)) log(`${C.y}! ${w}${C.r}`)
   log()
 }
 
