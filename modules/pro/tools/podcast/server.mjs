@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { feedKey, formatDuration, parseDuration } from '../../podcast/feed.js'
 import { mp3Duration, probe, readDuration } from '../../podcast/import.mjs'
 import { buildFeed, checkArtwork, coverProblem, feedImages, groupWarnings, readEnv, toDate } from '../../podcast/publish.mjs'
-import { bring, connect, fixFeedStep, look, makesFeed, peek, start, strays } from './setup.mjs'
+import { addPage, bring, connect, fixFeedStep, hasPage, look, makesFeed, peek, start, strays } from './setup.mjs'
 
 const LIST = ['podcast', 'episodes']
 const TYPES = ['full', 'trailer', 'bonus']
@@ -92,7 +92,7 @@ async function state(ctx) {
     counts: { live: episodes.filter((e) => e.stage === '').length, scheduled: episodes.filter((e) => e.date > now.toISOString()).length, pending: episodes.filter((e) => e.stage === 'new').length },
     feed: feedPath ? siteUrl + feedPath : '', audioBase: cfg.audioBase || '',
     next: { episode: next, season: latest?.season ?? null, file: nextFile(latest?.audio, next) },
-    strays: await strays(ctx), feedStep: !feedPath || makesFeed(ctx),
+    strays: await strays(ctx), hasPage: await hasPage(ctx), feedStep: !feedPath || makesFeed(ctx),
     settings: settingsOf(cfg), images: images(ctx), noteImages: images(ctx, /\.(jpe?g|png|webp|gif|avif)$/i),
   }
 }
@@ -266,6 +266,7 @@ export default {
     'POST peek': (ctx, body) => peek(ctx, body),
     'POST import': (ctx, body) => bring(ctx, body),
     'POST connect': (ctx, body) => connect(ctx, body),
+    'POST page': (ctx) => addPage(ctx),
     'POST feed-step': (ctx) => fixFeedStep(ctx),
   },
 }

@@ -147,6 +147,11 @@ function renderFound() {
     ...f.lists.map((l) => h('div', { class: 'head', style: 'margin-top:12px' }, h('p', { class: 'sub', style: 'flex:1' }, `${l.title}: ${l.count} episodes in ${l.file}. The site isn't using it yet.`), use(l.file, 'Use this list'))),
   ]).filter(Boolean), msg)
 }
+function pageStep() {
+  if (S.hasPage) return null
+  return h('div', { class: 'msg warn' }, 'There\'s no page with every episode, so "Show notes" and shared links have nowhere to go. ',
+    h('button', { class: 'link', type: 'button', onclick: async () => { try { const r = await LodestarTools.post('podcast', 'page'); await load(); say($('top'), 'good', `Added an Episodes page. Wrote ${r.files.join(', ')}.`) } catch (err) { say($('top'), 'bad', err.message) } } }, 'Add an Episodes page'))
+}
 function feedStep() {
   if (S.feedStep) return null
   return h('div', { class: 'msg warn' }, 'The build doesn\'t make the feed yet, so podcast apps won\'t see new episodes. ',
@@ -183,7 +188,7 @@ function render() {
       h('dt', {}, 'Feed address'), h('dd', {}, S.feed ? [h('code', {}, S.feed), ' (podcast apps subscribe to this, so it can\'t be changed here)'] : 'This site doesn\'t publish a feed yet. Add publish: { path: \'/feed/podcast\' } in src/config/modules/podcast.js.'),
       ...(S.audioBase ? [h('dt', {}, 'Audio files'), h('dd', {}, h('code', {}, S.audioBase))] : []))
     const box = (kind, title, list) => list.length ? h('div', { class: `msg ${kind}` }, title, h('ul', {}, list.map((w) => h('li', {}, w[0].toUpperCase() + w.slice(1))))) : null
-    $('problems').replaceChildren(...[box('bad', 'The build will stop on these:', S.errors), box('warn', 'In the way:', S.strays), feedStep(), box('warn', 'Worth fixing:', S.warnings)].filter(Boolean))
+    $('problems').replaceChildren(...[box('bad', 'The build will stop on these:', S.errors), box('warn', 'In the way:', S.strays), pageStep(), feedStep(), box('warn', 'Worth fixing:', S.warnings)].filter(Boolean))
     const pending = S.episodes.filter((e) => e.stage === 'new')
     ListTool.nextSteps($('steps'), { count: pending.length, noun: 'episode', file: S.file, message: pending.length === 1 ? `Add episode: ${pending[0].title}` : `Add ${pending.length} episodes` })
   } else {

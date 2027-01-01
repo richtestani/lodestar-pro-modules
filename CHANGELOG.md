@@ -17,6 +17,7 @@ will silently do nothing.
   can start a new show, import one from a WordPress site (Seriously Simple
   Podcasting or PowerPress) or any RSS feed, or connect a list that's already in
   the project. Before, the tab only worked once the files had been set up by hand.
+- The tab can add an Episodes page when no page lists the episodes.
 - The tab says when a page has podcast settings of its own that override the
   sitewide ones, and when the build doesn't make the feed yet.
 - **Podcast tab in `/__tools`**, on any site that uses the podcast module: add
