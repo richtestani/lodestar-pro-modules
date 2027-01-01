@@ -296,10 +296,14 @@ function fromConfig(e, i) {
 
 const all = computed(() => {
   // an episode dated in the future is scheduled: hidden here, and left out
-  // of a published feed, until that time
-  const now = Date.now()
+  // of a published feed, until the first build after that time. Judged by when
+  // the site was built, so the page never lists an episode the feed doesn't
+  // have yet (in dev, and on a LodeStar older than that value, by the clock).
+  const now = Date.parse(import.meta.env.LODESTAR_BUILT_AT || '') || Date.now()
+  // a date alone means noon UTC, the same as in the feed
+  const time = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T12:00:00Z` : d).getTime()
   const list = [...(source.value.episodes || []), ...props.episodes.map(fromConfig).filter(Boolean)]
-    .filter((e) => !e.date || !(new Date(e.date).getTime() > now))
+    .filter((e) => !e.date || !(time(e.date) > now))
   const seen = new Set()
   const out = []
   for (const e of list) {

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour dates · LodeStar tools</title>
+<!-- The Tour dates tab in the dev toolbox (/__tools). Its API is ./server.mjs. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<link rel="stylesheet" href="/__tools/tour-dates/list.css">
+<script src="/__tools/client.js"></script>
+<script src="/__tools/tour-dates/list.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tour dates</h1>
+  <div class="sub" id="sub"></div>
+  <div class="msg" id="top" role="status" hidden></div>
+  <section class="card steps" id="steps" hidden></section>
+
+  <section class="card" id="addCard" hidden>
+    <h2>Add a show</h2>
+    <form id="add" autocomplete="off">
+      <label class="f w2"><span>Date</span><input name="date" type="date" required></label>
+      <label class="f w2"><span>Time</span><input name="time" placeholder="8:00 PM"></label>
+      <label class="f w2"><span>Status</span><select name="status"></select></label>
+      <label class="f"><span>Venue</span><input name="venue" required></label>
+      <label class="f w4"><span>City</span><input name="city"></label>
+      <label class="f w2"><span>State or region</span><input name="region"></label>
+      <label class="f w4"><span>Ticket link</span><input name="ticketUrl" type="url" placeholder="https://…"></label>
+      <label class="f w2"><span>Price</span><input name="price" placeholder="$12 adv / $15 door"></label>
+      <details>
+        <summary>More details</summary>
+        <div class="more">
+          <label class="f w4"><span>Street address</span><input name="address"><small>Street only. Adds a map link.</small></label>
+          <label class="f w2"><span>Last day</span><input name="endDate" type="date"><small>For a run of days.</small></label>
+          <label class="f w4"><span>Event name</span><input name="name"><small>Left blank, it's the performer at the venue.</small></label>
+          <label class="f w2"><span>Country</span><input name="country"></label>
+          <label class="f w4"><span>Note</span><input name="note" placeholder="w/ special guest"><small>Public, like everything here. Keep fees and contacts out.</small></label>
+          <label class="f w2"><span>Image</span><select name="image"></select></label>
+        </div>
+      </details>
+      <div class="actions"><button class="btn primary" id="addBtn">Add show</button><span>Saves to this project only. Nothing goes live until you publish.</span></div>
+      <div class="msg" id="addMsg" role="status" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="upCard" hidden>
+    <h2 id="upTitle">Upcoming</h2>
+    <ul class="rows" id="up"></ul>
+    <p class="empty" id="upNone" hidden>No upcoming shows.</p>
+  </section>
+  <details class="card" id="pastCard" hidden>
+    <summary id="pastTitle"></summary>
+    <ul class="rows" id="past"></ul>
+  </details>
+</div>
+
+<script type="module">
+const { $, h, say } = ListTool
+let S = null
+const STATUS = [['', 'No status'], ['on-sale', 'On sale'], ['sold-out', 'Sold out'], ['cancelled', 'Cancelled'], ['postponed', 'Postponed'], ['free', 'Free']]
+const options = () => STATUS.map(([v, t]) => h('option', { value: v }, t))
+const day = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) }
+const TAGS = { new: 'Not committed', waiting: 'Needs a publish' }
+
+function row(s) {
+  const pick = !s.past && s.src && s.valid ? h('select', { 'aria-label': `Status of ${s.venue}, ${s.date}`, onchange: (e) => setStatus(s, e.target) }, options()) : null
+  if (pick) pick.value = s.status
+  return h('li', {},
+    h('div', { class: 'main' },
+      h('b', {}, s.name || s.venue || 'No venue'),
+      h('span', {}, [s.valid ? day(s.date) + (s.endDate ? ` to ${day(s.endDate)}` : '') : `"${s.date}" isn't a date, so this show is skipped`, s.time, s.name && s.venue, s.place, s.price].filter(Boolean).join(' · '))),
+    TAGS[s.stage] && h('span', { class: 'tag new' }, TAGS[s.stage]),
+    pick || (s.status && s.status !== 'on-sale' ? h('span', { class: 'tag' }, STATUS.find(([v]) => v === s.status)?.[1] || s.status) : null),
+    s.canUndo && h('button', { class: 'btn', type: 'button', 'aria-label': `Undo adding ${s.venue}`, onclick: (e) => undo(s, e.currentTarget) }, 'Undo'))
+}
+
+function render() {
+  $('sub').textContent = S.file ? `Shows are kept in ${S.file}` : ''
+  if (S.mode === 'none') return say($('top'), 'warn', "This site's tour dates section has its shows on the page itself. To manage them here, move them to src/config/modules/tourDates.js and add tourDates to moduleDefaults in src/config/index.js.")
+  $('addCard').hidden = !!S.problem
+  if (S.problem) say($('top'), 'warn', `Shows can't be added here. ${S.problem}`)
+  const up = S.shows.filter((s) => !s.past), past = S.shows.filter((s) => s.past).reverse()
+  $('upCard').hidden = false
+  $('upTitle').textContent = `Upcoming (${up.length})`
+  $('up').replaceChildren(...up.map(row))
+  $('upNone').hidden = up.length > 0
+  $('pastCard').hidden = !past.length
+  $('pastTitle').textContent = `Past shows (${past.length}), locked`
+  $('past').replaceChildren(...past.map(row))
+  const pending = S.shows.filter((s) => s.stage === 'new')
+  ListTool.nextSteps($('steps'), { count: pending.length, noun: 'show', file: S.file, message: pending.length === 1 ? `Tour dates: ${pending[0].venue}, ${pending[0].date}` : 'Update tour dates' })
+}
+
+function resetForm() {
+  $('add').reset()
+  const f = $('add').elements
+  f.region.value = S.suggest.region
+  f.country.value = S.suggest.country
+}
+$('add').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('addBtn').disabled = true
+  say($('addMsg'))
+  const v = ListTool.values($('add'))
+  try {
+    const r = await LodestarTools.post('tour-dates', 'add', v)
+    await load()
+    resetForm()
+    say($('addMsg'), 'good', `Added ${v.venue}, ${day(v.date)}.${r.past ? ' That date has passed, so it\'s under past shows.' : ''} It isn't live yet.`)
+  } catch (err) { say($('addMsg'), 'bad', err.message) }
+  $('addBtn').disabled = false
+})
+async function act(action, body, done) {
+  try {
+    await LodestarTools.post('tour-dates', action, body)
+    say($('top'), 'good', done)
+  } catch (err) { say($('top'), 'bad', err.message) }
+  await load()
+}
+function undo(s, btn) { btn.disabled = true; act('undo', { src: s.src }, `Took back ${s.venue}, ${day(s.date)}.`) }
+function setStatus(s, el) { el.disabled = true; act('status', { src: s.src, status: el.value }, `${s.venue}, ${day(s.date)}: ${el.selectedOptions[0].textContent.toLowerCase()}. Commit and publish to put it live.`) }
+
+async function load() { S = await LodestarTools.get('tour-dates', 'state'); render() }
+load().then(() => {
+  if (S.mode !== 'own') return
+  $('add').elements.status.replaceChildren(...options())
+  $('add').elements.image.replaceChildren(...['', ...S.images].map((f) => h('option', { value: f }, f || 'None')))
+  resetForm()
+}).catch((err) => say($('top'), 'bad', `Couldn't read the tour dates: ${err.message}`))
+addEventListener('focus', () => { if (S) load().catch(() => {}) })
+</script>
+</body>
+</html>

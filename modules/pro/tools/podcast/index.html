@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podcast · LodeStar tools</title>
+<!-- The Podcast tab in the dev toolbox (/__tools). Its API is ./server.mjs. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<link rel="stylesheet" href="/__tools/podcast/list.css">
+<script src="/__tools/client.js"></script>
+<script src="/__tools/podcast/list.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Podcast</h1>
+  <div class="sub" id="sub"></div>
+  <div class="msg" id="top" role="status" hidden></div>
+  <section class="card steps" id="steps" hidden></section>
+
+  <section class="card" id="overview" hidden>
+    <div class="stats" id="stats"></div>
+    <dl class="facts" id="facts"></dl>
+    <div id="problems"></div>
+  </section>
+
+  <section class="card" id="addCard" hidden>
+    <h2>Add an episode</h2>
+    <form id="add" autocomplete="off">
+      <label class="f"><span>Title</span><input name="title" required maxlength="300"></label>
+      <label class="f w4"><span>Audio file</span><input name="audio" required spellcheck="false"><small id="audioHint"></small></label>
+      <label class="f w2"><span>Duration</span><input name="duration" placeholder="Read from the MP3" inputmode="numeric"></label>
+      <label class="f w2"><span>Goes out</span><input name="date" type="datetime-local" required><small id="dateHint"></small></label>
+      <label class="f w2"><span>Episode number</span><input name="episode" type="number" min="1"></label>
+      <label class="f w2"><span>Season</span><input name="season" type="number" min="1" placeholder="None"></label>
+      <label class="f"><span>Show notes</span><textarea name="notes"></textarea><small>Plain text or simple HTML. A blank line starts a new paragraph, and web addresses become links.</small></label>
+      <label class="f w2"><span>Type</span><select name="episodeType"><option value="full">Full episode</option><option value="trailer">Trailer</option><option value="bonus">Bonus</option></select></label>
+      <div class="actions"><button class="btn primary" id="addBtn">Add episode</button><span>Saves to this project only. Nothing goes live until you publish.</span></div>
+      <div class="msg" id="addMsg" role="status" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="listCard" hidden>
+    <div class="head"><h2>Episodes</h2><input class="search" id="search" type="search" placeholder="Search" aria-label="Search episodes"></div>
+    <ul class="rows" id="rows"></ul>
+    <p class="empty" id="none" hidden>No episodes match.</p>
+    <button class="btn" id="all" hidden></button>
+  </section>
+
+  <details class="card" id="settingsCard" hidden>
+    <summary>Show and feed settings</summary>
+    <form id="settings" autocomplete="off">
+      <label class="f w3"><span>Show title</span><input name="title" required></label>
+      <label class="f w3"><span>Host or author</span><input name="author"></label>
+      <label class="f"><span>Description</span><textarea name="description"></textarea></label>
+      <label class="f w3"><span>Owner name</span><input name="ownerName"></label>
+      <label class="f w3"><span>Owner email</span><input name="ownerEmail" type="email"><small>Public in the feed. Apple and Spotify write to it to confirm the show is yours.</small></label>
+      <label class="f w3"><span>Categories</span><textarea name="categories" placeholder="Comedy&#10;Society &amp; Culture > Personal Journals"></textarea><small>One per line, from Apple's list. Write a subcategory after &gt;.</small></label>
+      <label class="f w3"><span>Artwork</span><select name="image"></select><small>From src/assets/images/. Apple wants a square JPEG or PNG, 1400 to 3000 pixels.</small></label>
+      <label class="f w2"><span>Language</span><input name="language"></label>
+      <label class="f w4"><span>Copyright</span><input name="copyright"></label>
+      <label class="f w3" id="limitField"><span>Episodes in the feed</span><input name="limit" type="number" min="0"><small>The newest ones podcast apps can see. 0 means all. How many show on a page is separate: <code>limit</code> on that page's podcast section.</small></label>
+      <div class="f w3"><span>Content</span><label class="tick"><input type="checkbox" name="explicit"> Explicit</label></div>
+      <div class="f"><span>Listen on</span><div id="subs" class="f"></div><div><button class="btn" type="button" id="addSub">Add a link</button></div></div>
+      <div class="actions"><button class="btn primary" id="saveBtn">Save settings</button></div>
+      <div class="msg" id="setMsg" role="status" hidden></div>
+    </form>
+  </details>
+</div>
+
+<script type="module">
+const { $, h } = ListTool
+const say = ListTool.say
+let S = null, showAll = false
+const when = (iso) => iso ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : 'No date'
+const whenTime = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
+const TAGS = { new: ['new', 'Not committed'], scheduled: ['', 'Scheduled'], waiting: ['new', 'Needs a publish'] }
+
+function renderRows() {
+  const q = $('search').value.trim().toLowerCase()
+  const hits = S.episodes.filter((e) => !q || `${e.title} ${e.episode ?? ''}`.toLowerCase().includes(q))
+  const shown = showAll || q ? hits : hits.slice(0, 10)
+  $('rows').replaceChildren(...shown.map((e) => {
+    const tag = TAGS[e.stage]
+    const future = e.date > new Date().toISOString()
+    return h('li', {},
+      h('span', { class: 'n' }, e.episode != null ? `#${e.episode}` : ''),
+      h('div', { class: 'main' }, h('b', {}, e.title), h('span', {}, [future ? `Goes out ${whenTime(e.date)}` : when(e.date), e.duration, e.audio.split('/').pop()].filter(Boolean).join(' · '))),
+      tag && h('span', { class: `tag ${tag[0]}` }, tag[1]),
+      e.canUndo && h('button', { class: 'btn', type: 'button', 'aria-label': `Undo adding ${e.title}`, onclick: (ev) => undo(e, ev.currentTarget) }, 'Undo'))
+  }))
+  $('none').hidden = shown.length > 0
+  $('all').hidden = shown.length === hits.length
+  $('all').textContent = `Show all ${hits.length}`
+}
+
+function render() {
+  const own = S.mode === 'own'
+  $('sub').textContent = own ? `Episodes are kept in ${S.file || 'src/config/'}` : S.mode === 'hosted' ? `Episodes come from ${S.feed}` : ''
+  if (S.mode === 'none') return say($('top'), 'warn', "This site's podcast section has its settings on the page itself. To manage episodes here, move them to src/config/modules/podcast.js and add podcast to moduleDefaults in src/config/index.js.")
+  for (const id of ['overview', 'listCard']) $(id).hidden = false
+  $('addCard').hidden = $('settingsCard').hidden = !own || !!S.problem
+  if (own) say($('top'), 'warn', S.problem && `Episodes can't be added here. ${S.problem}`)
+  const stat = (n, label) => h('div', {}, h('b', {}, n), h('span', {}, label))
+
+  if (own) {
+    const latest = S.episodes.find((e) => e.date <= new Date().toISOString())
+    $('stats').replaceChildren(...[stat(S.episodes.length, 'episodes'), S.inFeed != null && stat(S.inFeed, 'in the next feed'), stat(S.counts.scheduled, 'scheduled'), stat(S.counts.pending, 'not committed')].filter(Boolean))
+    $('facts').replaceChildren(
+      h('dt', {}, 'Latest'), h('dd', {}, latest ? `${latest.title}, ${when(latest.date)}` : 'None yet'),
+      h('dt', {}, 'Feed address'), h('dd', {}, S.feed ? [h('code', {}, S.feed), ' (podcast apps subscribe to this, so it can\'t be changed here)'] : 'This site doesn\'t publish a feed yet. Add publish: { path: \'/feed/podcast\' } in src/config/modules/podcast.js.'),
+      ...(S.audioBase ? [h('dt', {}, 'Audio files'), h('dd', {}, h('code', {}, S.audioBase))] : []))
+    const box = (kind, title, list) => list.length ? h('div', { class: `msg ${kind}` }, title, h('ul', {}, list.map((w) => h('li', {}, w[0].toUpperCase() + w.slice(1))))) : null
+    $('problems').replaceChildren(...[box('bad', 'The build will stop on these:', S.errors), box('warn', 'Worth fixing:', S.warnings)].filter(Boolean))
+    const pending = S.episodes.filter((e) => e.stage === 'new')
+    ListTool.nextSteps($('steps'), { count: pending.length, noun: 'episode', file: S.file, message: pending.length === 1 ? `Add episode: ${pending[0].title}` : `Add ${pending.length} episodes` })
+  } else {
+    $('stats').replaceChildren(stat(S.episodes.length, 'episodes'))
+    const btn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+      btn.disabled = true; btn.textContent = 'Syncing…'
+      try { await LodestarTools.post('podcast', 'sync'); await load(); say($('top'), 'good', 'Synced. Commit the change and publish to put it live.') }
+      catch (err) { say($('top'), 'bad', err.message) }
+      btn.disabled = false; btn.textContent = 'Sync now'
+    } }, 'Sync now')
+    $('facts').replaceChildren(h('dt', {}, 'Last synced'), h('dd', {}, S.syncedAt ? whenTime(S.syncedAt) : 'Never'), h('dt', {}), h('dd', {}, btn))
+  }
+  renderRows()
+}
+
+// ---- add
+const form = $('add').elements
+function resetForm() {
+  $('add').reset()
+  form.date.value = localNow()
+  form.episode.value = S.next.episode ?? ''
+  form.season.value = S.next.season ?? ''
+  form.audio.placeholder = S.next.file || (S.audioBase ? 'episode.mp3' : 'https://…/episode.mp3')
+  hintAudio()
+  hintDate()
+}
+function hintAudio(kind = '', text) {
+  $('audioHint').className = kind
+  $('audioHint').textContent = text ?? (S.audioBase ? 'The file name, once it\'s uploaded.' : 'The full address of the file.')
+}
+function hintDate() {
+  const future = new Date(form.date.value) > new Date()
+  $('dateHint').textContent = future ? 'Scheduled: publish again after this time to put it in the feed.' : ''
+}
+form.date.addEventListener('input', hintDate)
+let checking = 0
+form.audio.addEventListener('change', async () => {
+  const audio = form.audio.value.trim(), run = ++checking
+  if (!audio) return hintAudio()
+  hintAudio('', 'Checking the file…')
+  try {
+    const r = await LodestarTools.post('podcast', 'check', { audio })
+    if (run !== checking) return
+    hintAudio(r.warnings.length ? 'bad' : 'ok', [`Found it: ${(r.length / 1048576).toFixed(1)} MB${r.durationText ? `, ${r.durationText}` : '. Fill in the duration, it couldn\'t be read'}.`, ...r.warnings].join(' '))
+  } catch (err) { if (run === checking) hintAudio('bad', err.message) }
+})
+$('add').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const v = ListTool.values($('add'))
+  $('addBtn').disabled = true
+  $('addBtn').textContent = 'Adding…'
+  say($('addMsg'))
+  try {
+    const r = await LodestarTools.post('podcast', 'add', { ...v, date: new Date(v.date).toISOString() })
+    await load()
+    checking++
+    resetForm()
+    say($('addMsg'), 'good', [`Added "${r.title}". It isn't live yet.`, ...r.warnings].join(' '))
+  } catch (err) { say($('addMsg'), 'bad', err.message) }
+  $('addBtn').disabled = false
+  $('addBtn').textContent = 'Add episode'
+})
+async function undo(ep, btn) {
+  btn.disabled = true
+  try {
+    await LodestarTools.post('podcast', 'undo', { src: ep.src })
+    await load()
+    form.episode.value = S.next.episode ?? ''
+    say($('addMsg'), 'good', `Took back "${ep.title}".`)
+  } catch (err) { say($('top'), 'bad', err.message); btn.disabled = false }
+}
+
+// ---- settings
+const set = $('settings').elements
+const subRow = (s = {}) => {
+  const row = h('div', { class: 'pair' }, h('input', { class: 'sl', value: s.label, placeholder: 'Apple Podcasts', 'aria-label': 'Name' }), h('input', { class: 'su', value: s.url, placeholder: 'https://…', 'aria-label': 'Address' }),
+    h('button', { class: 'btn', type: 'button', onclick: () => row.remove() }, 'Remove'))
+  return row
+}
+$('addSub').onclick = () => $('subs').append(subRow())
+function fillSettings() {
+  const s = S.settings
+  for (const k of ['title', 'author', 'description', 'ownerName', 'ownerEmail', 'language', 'copyright', 'limit']) set[k].value = s[k]
+  set.categories.value = s.categories.join('\n')
+  set.explicit.checked = !!s.explicit
+  set.image.replaceChildren(...[...(S.images.includes(s.image) ? [] : [s.image]), ...S.images].map((f) => h('option', { value: f }, f || 'None')))
+  set.image.value = s.image
+  $('subs').replaceChildren(...s.subscribe.map(subRow))
+  $('limitField').hidden = !S.feed
+}
+function readSettings() {
+  return {
+    ...Object.fromEntries(['title', 'author', 'description', 'ownerName', 'ownerEmail', 'language', 'copyright', 'image'].map((k) => [k, set[k].value.trim()])),
+    limit: Number(set.limit.value || 0), explicit: set.explicit.checked,
+    categories: set.categories.value.split('\n').map((x) => x.trim()).filter(Boolean),
+    subscribe: [...$('subs').children].map((r) => ({ label: r.querySelector('.sl').value.trim(), url: r.querySelector('.su').value.trim() })).filter((x) => x.label || x.url),
+  }
+}
+let loaded = ''
+$('settings').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const was = JSON.parse(loaded), now = readSettings()
+  const changes = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k])))
+  if (!Object.keys(changes).length) return say($('setMsg'), 'good', 'Nothing has changed.')
+  $('saveBtn').disabled = true
+  try {
+    const r = await LodestarTools.post('podcast', 'settings', { changes })
+    await load()
+    useSettings()
+    say($('setMsg'), 'good', `Saved to ${r.files.join(' and ')}. Commit and publish to put it live.`)
+  } catch (err) { say($('setMsg'), 'bad', err.message) }
+  $('saveBtn').disabled = false
+})
+function useSettings() { fillSettings(); loaded = JSON.stringify(readSettings()) }
+
+$('search').addEventListener('input', renderRows)
+$('all').onclick = () => { showAll = true; renderRows() }
+async function load() { S = await LodestarTools.get('podcast', 'state'); render() }
+load().then(() => { if (S.mode === 'own') { resetForm(); useSettings() } }).catch((err) => say($('top'), 'bad', `Couldn't read the podcast settings: ${err.message}`))
+// a commit or publish made elsewhere changes what's pending
+addEventListener('focus', () => { if (S) load().catch(() => {}) })
+</script>
+</body>
+</html>

@@ -63,7 +63,7 @@ async function readAllPages(source, firstXml, fetchImpl, log) {
 // Follows an audio URL's redirects by hand (podcast plugins and hosts
 // usually bounce through a stats/download URL first) and reports where
 // it lands. HEAD first; servers that refuse HEAD get a 1-byte GET.
-async function probe(url, fetchImpl) {
+export async function probe(url, fetchImpl = globalThis.fetch) {
   let current = url
   const hops = []
   for (let i = 0; i < 10; i++) {
@@ -149,7 +149,7 @@ export function mp3Duration(buf, totalBytes) {
   return null
 }
 
-async function readDuration(url, length, fetchImpl) {
+export async function readDuration(url, length, fetchImpl = globalThis.fetch) {
   const get = async (from) => {
     const res = await fetchImpl(url, { headers: { 'User-Agent': UA, Range: `bytes=${from}-${from + 131071}` }, signal: AbortSignal.timeout(20000) })
     if (!res.ok) throw new Error(`${res.status}`)

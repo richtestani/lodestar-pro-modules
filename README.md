@@ -620,12 +620,38 @@ redirect, and `publish.newFeedUrl` tells apps about the move.
   warnings.
 - **Scheduled episodes:** an episode dated in the future stays out of the
   feed and off the page until then (and needs a build after that time).
-- **New episodes:** upload the MP3 to the bucket, add an entry at the top
-  of `episodes` with a new unique `id`, its `date`, `audio`, `length`
+- **New episodes:** use the Podcast tab (below), or upload the MP3 to the
+  bucket, add an entry at the top of `episodes` with a new unique `id`, its `date`, `audio`, `length`
   (bytes) and `duration`, then build.
 - Also: `limit` (newest N in the feed), `episodeLinks: true` (use each
   episode's own `link` instead of `page`), `keepShowLink`, `locked: true`
   (`podcast:locked`, asks other hosts not to import the show).
+
+### The Podcast tab
+
+With `npm run dev` running, open `/__tools`. The tab is there when the site uses
+the podcast module, with any theme.
+
+1. Upload the MP3 to your bucket.
+2. In the tab, give the title and file name and press **Add episode**. It checks
+   that the file answers, reads its size and length, and gives it a new `id`.
+3. Commit, then publish. The tab shows the command. Until you publish, only your
+   copy of the site has the episode.
+
+**Undo** takes back an episode you just added, until you commit it. Older
+episodes can't be changed from the tab, and neither can ids or the feed address,
+because podcast apps rely on them. To correct one, edit the file by hand.
+
+It also shows how many episodes are in the next feed and the same warnings as
+the build, and edits the show details, categories, artwork, "Listen on" links
+and how many episodes the feed holds.
+
+The episode list has to be in the module's sitewide defaults
+(`config/modules/podcast.js`, or a file it imports). A show hosted elsewhere
+(`feed: '…'`) gets a **Sync now** button instead.
+
+A scheduled episode isn't shown on the site, but its details are in the site's
+JavaScript once you publish. Keep anything secret out until the day.
 
 **Structured data:** a `PodcastSeries` plus a `PodcastEpisode` for each
 of the newest 50 episodes, on for list and latest, off for compact so a
@@ -707,6 +733,11 @@ the shows page; force either way with `schema: true|false`. Cancelled and
 postponed shows are marked with the matching `eventStatus`; sold-out
 shows get `SoldOut` availability. The first number in `price` becomes the
 offer price. Check a live page with Google's Rich Results Test.
+
+**The Tour dates tab** in `/__tools` adds shows to this list. It works like the
+Podcast tab: nothing is live until you commit and publish, and **Undo** works
+until the commit. You can change an upcoming show's status at any time (sold
+out, cancelled, postponed). Past shows are locked.
 
 **Keep private details out.** Everything in config ships in the site's
 JavaScript, so don't put performance fees, private-event dates or contact
