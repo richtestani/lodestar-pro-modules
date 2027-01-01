@@ -13,6 +13,11 @@ will silently do nothing.
 ## [Unreleased]
 
 ### Added
+- **Shop, with Foxy (FoxyCart).** The `addToCart` module sells a collection's
+  items, with options, price differences, quantities and sold-out items, and a cart
+  link with a count goes in the nav bar. Buttons are signed when the site is
+  built, so a price can't be edited in the browser. The key stays in `.env.local`.
+  Signing needs a LodeStar newer than 0.8.1. See README → Shop.
 - **Start or import a podcast from the Podcast tab.** A site with no episodes
   can start a new show, import one from a WordPress site (Seriously Simple
   Podcasting or PowerPress) or any RSS feed, or connect a list that's already in

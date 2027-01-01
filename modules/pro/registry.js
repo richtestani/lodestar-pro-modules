@@ -12,6 +12,7 @@ import UntangleModule  from './UntangleModule.vue'
 import ChartHeroModule from './ChartHeroModule.vue'
 import AssessmentModule from './AssessmentModule.vue'
 import PodcastModule    from './PodcastModule.vue'
+import AddToCartModule  from './AddToCartModule.vue'
 
 export const proModuleRegistry = {
   parallax: ParallaxModule,
@@ -21,4 +22,5 @@ export const proModuleRegistry = {
   chartHero: ChartHeroModule,
   assessment: AssessmentModule,
   podcast:    PodcastModule,
+  addToCart:  AddToCartModule,
 }

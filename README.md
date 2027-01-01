@@ -33,6 +33,9 @@ this only exists in a project once you install it there.
   multi-step questionnaire, one question per screen, scored in the
   browser into an overall maturity level plus a bar and takeaway per
   area. Optional lead capture via Formspree. No backend. See below.
+- **`addToCart` module** (`modules/pro/AddToCartModule.vue`) — sells a
+  collection's items through Foxy (FoxyCart), with signed buttons and a cart
+  link in the nav bar. See Shop below.
 - **`podcast` module** (`modules/pro/PodcastModule.vue`) — a podcast's
   show header, featured latest episode and episode list from its RSS
   feed, with play buttons, show notes, search, a season filter and
@@ -346,6 +349,104 @@ progress bar, then a results page. Everything is scored in the browser.
 - Also: `accent`, `onSurface`, `helpText`, `startLabel`, `resultsLabel`.
   No `categories` → demo questions (`modules/pro/assessmentDemo.js`).
 - Give it its own page (e.g. `/assessment`) and point a hero CTA at it.
+
+## Shop
+
+Turns a collection into a store: an Add to cart button on each item's page and
+a cart link in the nav bar. [Foxy](https://foxy.io) (FoxyCart) runs the cart,
+checkout and payments, so the site stays plain files with no server of its own.
+Needs a LodeStar newer than 0.8.1 for signed buttons.
+
+### Setting it up
+
+1. Make a store at foxy.io. Testing is free until you take real orders.
+2. Add the settings:
+
+```js
+// config/modules/shop.js   (+ import it into moduleDefaults in config/index.js, as `shop`)
+export default {
+  store: 'my-shop.foxycart.com',   // or the store's own domain
+  signed: true,                    // the default: see Signing
+}
+```
+
+3. Put the store's secret key in `.env.local`, which git ignores. Never put it in a
+   file you commit, or in anything under `src/`:
+
+```
+FOXY_SECRET=the-key-from-foxy
+```
+
+4. In Foxy, turn on cart validation (signed links and forms) for the store.
+5. Add the module to a collection's item pages:
+
+```js
+{ slug: 'shop', name: 'Shop', view: 'collection',
+  indexSections: [{ module: 'collectionGrid' }],
+  itemSections: [{ module: 'itemHero' }, { module: 'addToCart' }, { module: 'itemDetail' }],
+  items: [
+    { slug: 'mug', name: 'Mug', price: '$28', image: 'mug.jpg',
+      options: [{ name: 'Size', values: ['Small', { label: 'Large', price: 4 }] }] },
+  ] }
+```
+
+Restart `npm run dev` after adding the key.
+
+### What an item can have
+
+| Field | |
+|---|---|
+| `price` | `28`, `'$28'` or `'$1,480.50'`. Anything else (`'Call us'`) means no button |
+| `options` | `[{ name, values }]`. A value is text, or `{ label, price, soldOut }`, where `price` is added to the item's (or taken off, if negative) |
+| `soldOut` | `true` shows "Sold out" in place of the button |
+| `maxQuantity` | The most one order can have |
+| `weight` | For shipping rates, in the unit the store uses |
+| `code` | The product's code in Foxy. Its `slug` unless set. No two can match |
+| `cartCategory` | The Foxy category, for shipping and tax rules. It has to exist in Foxy. An item's own `category` is only for showing |
+
+Props on `addToCart`: `label`, `soldOutLabel`, and `quantity: false` to hide the
+quantity box.
+
+### Signing
+
+A cart button is a form, so anyone could edit its price before sending it.
+Signing stops that: the build adds a code to every field that only your key can
+make, and Foxy refuses a field that doesn't match. The key stays on your
+computer. The build stops if the key is missing, is in a file git keeps, or has
+ended up in the finished site.
+
+Foxy's setting and `signed` have to match. If Foxy's is off while `signed` is on,
+buttons still work but a price can be edited. If it's the other way round, Foxy
+refuses every button.
+
+### The cart
+
+The side cart is Foxy's own. Change its colors and wording in Foxy's
+admin, where the checkout and receipt are styled too. If its script is blocked
+or hasn't loaded, the button and cart link go to the store's cart page instead.
+
+The build saves a small copy of each item's photo in `/cart-images/` for the
+cart. It needs `VITE_SITE_URL`, so photos show once the site is live.
+
+The cart link is in both the standard nav and the mega nav.
+
+### Your server
+
+If the server sends a Content-Security-Policy, it has to allow the store.
+LodeStar's `deploy/nginx.conf.txt` has one. Add to these parts of it, with your
+store's address:
+
+| Part | Add |
+|---|---|
+| `script-src`, `connect-src` | `https://cdn.foxycart.com https://my-shop.foxycart.com` |
+| `style-src`, `font-src` | `https://cdn.foxycart.com` |
+| `form-action`, `frame-src` | `https://my-shop.foxycart.com` |
+
+Foxy doesn't publish a full list. After changing it, add something to the cart
+on the live site and look in the browser's console: anything still blocked is
+named there.
+
+Run `npm test` here to check the signing against Foxy's published examples.
 
 ## Podcast module
 
