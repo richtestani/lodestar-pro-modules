@@ -13,6 +13,7 @@ will silently do nothing.
 ## [Unreleased]
 
 ### Added
+- `addToCart` can show options as buttons: `choices: 'buttons'`.
 - **Shop tab in `/__tools`.** Sets up a shop without editing any files, adds and
   changes products, marks them sold out, and checks the connection to Foxy: it
   says whether the address is wrong, cart validation is off, or the key doesn't
