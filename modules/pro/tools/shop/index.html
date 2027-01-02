@@ -29,6 +29,15 @@
 .actions { flex-wrap: wrap; }
 .photo select { min-width: 0; }
 .tag.bad { background: var(--ui-bad-bg); color: var(--ui-bad); }
+.cats { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 8px; }
+.cats li { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(150px, 1.2fr) 2fr auto; gap: 8px; align-items: center; }
+.cats .addr { display: flex; align-items: center; min-width: 0; color: var(--ui-muted); white-space: nowrap; }
+.cats .addr input { margin-left: 4px; }
+.cats .side { display: flex; gap: 4px; align-items: center; }
+.cats .side span { min-width: 74px; color: var(--ui-muted); font-size: 12.5px; text-align: right; }
+.cats .btn { padding: 6px 8px; }
+.cat-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+@media (max-width: 760px) { .cats li { grid-template-columns: 1fr; padding-bottom: 12px; border-bottom: 1px solid var(--ui-line); } .cats .side span { text-align: left; } }
 .hide { position: absolute; width: 1px !important; padding: 0 !important; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 640px) { .opts .pair { grid-template-columns: 1fr auto; } .opts .pair input:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
 </style>
@@ -79,13 +88,15 @@
       <label class="f"><span>Description</span><textarea name="description"></textarea><small>Leave a blank line between paragraphs.</small></label>
       <div class="opts" id="opts"><span>Options</span><div id="optRows" style="display: grid; gap: 8px"></div><div><button class="btn" type="button" id="optAdd">Add an option</button></div><small>Commas between choices. Put +$4 after one that costs more, and (sold out) after one you're out of.</small></div>
       <p class="opts" id="optsLocked" hidden></p>
-      <label class="f w3"><span>Category</span><input name="category" list="cats"><datalist id="cats"></datalist></label>
+      <label class="f w3"><span>Category</span><input name="category" list="cats" placeholder="Commas for more than one"><datalist id="cats"></datalist></label>
       <label class="f w3"><span>Most per order</span><input name="maxQuantity" inputmode="numeric" placeholder="No limit"></label>
       <details id="codeField"><summary>Product code</summary><div class="more"><label class="f w4"><span class="hide">Product code</span><input name="code"><small>Letters, numbers and dashes. Left blank, it's made from the name. Only needed to match a stock list.</small></label></div></details>
       <div class="actions"><button class="btn primary" id="addBtn">Add product</button><button class="btn" type="button" id="cancel" hidden>Cancel</button><span>Saves to this project only. Nothing goes live until you publish.</span></div>
       <div class="msg" id="addMsg" role="status" hidden></div>
     </form>
   </section>
+
+  <div id="catCards"></div>
 
   <section class="card" id="listCard" hidden>
     <h2 id="listTitle">Products</h2>
@@ -275,7 +286,7 @@ const FILTERS = [['', 'Everything', () => true], ['out', 'Sold out', (p) => p.so
 function list() {
   const q = $('find').value.trim().toLowerCase(), show = $('show').value
   const products = all()
-  const keep = show.startsWith('cat:') ? (p) => p.category === show.slice(4) : FILTERS.find(([v]) => v === show)[2]
+  const keep = show.startsWith('cat:') ? (p) => p.category.split(', ').includes(show.slice(4)) : FILTERS.find(([v]) => v === show)[2]
   const rows = products.filter((p) => keep(p) && (!q || `${p.name} ${p.category} ${p.slug}`.toLowerCase().includes(q)))
   $('listTitle').textContent = `Products (${products.length})`
   $('list').replaceChildren(...rows.map(row))
@@ -297,6 +308,56 @@ async function setStock(p, el) {
   el.disabled = true
   await act('edit', { page: p.page, src: p.src, product: { soldOut: el.value === 'out' } }, `${p.name} is ${el.value ? 'sold out' : 'for sale again'}. Commit and publish to put it live.`)
   if (editing?.slug === p.slug) editing = all().find((x) => x.page === p.page && x.slug === p.slug)
+}
+
+// ---- categories, one card per shop page
+const drafts = {} // page slug -> { rows, changed }
+const catRows = (s) => s.categories.list.map((c) => ({ ...c, was: c.name }))
+function catCard(s) {
+  const d = drafts[s.slug] ??= { rows: catRows(s), changed: false }
+  const title = S.shops.length > 1 ? `Categories in ${s.name}` : 'Categories'
+  const msg = h('div', { class: 'msg', role: 'status', hidden: true })
+  const save = async (btn, done) => {
+    btn.disabled = true
+    try {
+      const r = await post('categories', { page: s.slug, list: d.rows.map(({ was, name, slug, description }) => ({ was, name, slug, description })) })
+      delete drafts[s.slug]
+      await load()
+      const now = document.getElementById(`cats-${s.slug}`)?.querySelector('.msg')
+      if (now) say(now, 'good', `${done}${r.moved ? ` ${r.moved} product${r.moved === 1 ? '' : 's'} moved with the new name.` : ''} Commit and publish to put it live.`)
+    } catch (err) { say(msg, 'bad', err.message); btn.disabled = false }
+  }
+  const card = (...kids) => h('section', { class: 'card', id: `cats-${s.slug}` }, h('h2', {}, title), ...kids, msg)
+  if (!s.categories.on) {
+    const names = s.categories.list
+    return card(h('p', { class: 'sub' }, names.length ? `Give each category a page of its own, like /${s.slug}/${names[0].slug}, that people can link to and search engines can find. You have ${names.map((c) => c.name).join(', ')}.` : 'Put a category on a product first. Then each category can have a page of its own.'),
+      names.length > 0 && h('div', { class: 'cat-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: (e) => save(e.currentTarget, 'Each category has its own page now.') }, 'Make category pages')))
+  }
+  const list = h('ul', { class: 'cats' })
+  const saveBtn = h('button', { class: 'btn primary', type: 'button', onclick: (e) => save(e.currentTarget, 'Saved the categories.') }, 'Save categories')
+  const touch = () => { d.changed = true; saveBtn.disabled = false }
+  const draw = (focus) => {
+    list.replaceChildren(...d.rows.map((r, i) => {
+      const input = (k, label, more = {}) => h('input', { value: r[k], 'aria-label': `${label}${r.was ? ` of ${r.was}` : ''}`, oninput: (e) => { r[k] = e.target.value; touch() }, ...more })
+      const move = (by) => { d.rows.splice(i + by, 0, d.rows.splice(i, 1)[0]); touch(); draw([i + by, by]) }
+      return h('li', {}, input('name', 'Name', { placeholder: 'Name' }), h('span', { class: 'addr' }, `/${s.slug}/`, input('slug', 'Address', { placeholder: 'made from the name' })), input('description', 'Description', { placeholder: 'A line for the top of its page (optional)' }),
+        h('span', { class: 'side' }, h('span', {}, `${r.count || 0} product${r.count === 1 ? '' : 's'}`),
+          h('button', { class: 'btn', type: 'button', disabled: i === 0, 'aria-label': `Move ${r.name} up`, onclick: () => move(-1) }, 'Up'),
+          h('button', { class: 'btn', type: 'button', disabled: i === d.rows.length - 1, 'aria-label': `Move ${r.name} down`, onclick: () => move(1) }, 'Down'),
+          !r.count && h('button', { class: 'btn', type: 'button', 'aria-label': `Remove ${r.name || 'this category'}`, onclick: () => { d.rows.splice(i, 1); touch(); draw() } }, 'Remove')))
+    }))
+    if (focus) { const b = list.children[focus[0]].querySelectorAll('.side .btn'); (b[focus[1] < 0 ? 0 : 1].disabled ? b[focus[1] < 0 ? 1 : 0] : b[focus[1] < 0 ? 0 : 1]).focus() }
+  }
+  draw()
+  saveBtn.disabled = !d.changed
+  return card(h('p', { class: 'sub' }, 'Each has a page of its own. Renaming one moves its products along and keeps its address, so old links still work.'), list,
+    h('div', { class: 'cat-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { d.rows.push({ was: '', name: '', slug: '', description: '', count: 0 }); touch(); draw(); list.lastChild.querySelector('input').focus() } }, 'Add a category'), saveBtn))
+}
+function catCards() {
+  for (const s of S.shops) if (!drafts[s.slug]?.changed) delete drafts[s.slug]
+  // typing in one isn't interrupted by the page refreshing itself
+  if ($('catCards').contains(document.activeElement) && S.shops.some((s) => drafts[s.slug]?.changed)) return
+  $('catCards').replaceChildren(...S.shops.filter((s) => s.categories && !s.problem).map(catCard))
 }
 
 // ---- setting up
@@ -331,6 +392,7 @@ function render() {
   $('show').value = was
   if (!$('show').value) $('show').selectedIndex = 0
   list()
+  catCards()
   const fresh = all().filter((p) => p.stage === 'new')
   ListTool.nextSteps($('steps'), { count: S.pending.length, title: 'Shop changes saved, not live yet', file: S.pending, message: fresh.length === 1 ? `Shop: ${fresh[0].name}` : 'Update the shop' })
 }
