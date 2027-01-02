@@ -95,7 +95,7 @@ async function state(ctx) {
     base.shops.push({
       slug: page.slug, name: page.name || page.slug, file: listed?.file || '', problem,
       // null: this LodeStar doesn't have them
-      categories: cats && { on: !!page.categories, list: cats.categoriesOf({ ...page, categories: page.categories || true }).map((c) => ({ name: c.name, slug: c.slug, description: c.description || '', count: c.items.length })) },
+      categories: cats && { on: !!page.categories, declined: page.categories === false, list: cats.categoriesOf({ ...page, categories: page.categories || true }).map((c) => ({ name: c.name, slug: c.slug, description: c.description || '', count: c.items.length })) },
       products: (listed ? listed.items : (page.items || []).map((value) => ({ value }))).map(({ value: it, src, committed, published, canUndo }) => {
         const d = describe(it)
         if (committed === false && have.has(it.image)) files.add(`${IMAGES}/${it.image}`)

@@ -48,6 +48,7 @@
   <div class="sub" id="sub"></div>
   <div class="msg" id="top" role="status" hidden></div>
   <section class="card steps" id="steps" hidden></section>
+  <section class="card steps" id="catNote" hidden></section>
 
   <section class="card" id="setupCard" hidden>
     <h2 id="setupTitle">Set up a shop</h2>
@@ -353,7 +354,20 @@ function catCard(s) {
   return card(h('p', { class: 'sub' }, 'Each has a page of its own. Renaming one moves its products along and keeps its address, so old links still work.'), list,
     h('div', { class: 'cat-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { d.rows.push({ was: '', name: '', slug: '', description: '', count: 0 }); touch(); draw(); list.lastChild.querySelector('input').focus() } }, 'Add a category'), saveBtn))
 }
+// Easy to miss further down, so it's offered at the top too, unless the page's
+// file says `categories: false`
+function catNote() {
+  const off = S.shops.find((s) => s.categories && !s.problem && !s.categories.on && !s.categories.declined && s.categories.list.length > 1)
+  $('catNote').hidden = !off
+  if (off) $('catNote').replaceChildren(h('b', {}, 'Your categories can have pages of their own'),
+    h('p', { class: 'sub' }, `Right now they only filter the list. With this on, ${off.categories.list[0].name} gets an address people can link to and search engines can find: /${off.slug}/${off.categories.list[0].slug}`),
+    h('div', { class: 'cat-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: async (e) => {
+      e.currentTarget.disabled = true
+      await act('categories', { page: off.slug, list: off.categories.list.map(({ name, slug, description }) => ({ was: name, name, slug, description })) }, 'Each category has its own page now. Set their order and descriptions under Categories. Commit and publish to put it live.')
+    } }, 'Make category pages')))
+}
 function catCards() {
+  catNote()
   for (const s of S.shops) if (!drafts[s.slug]?.changed) delete drafts[s.slug]
   // typing in one isn't interrupted by the page refreshing itself
   if ($('catCards').contains(document.activeElement) && S.shops.some((s) => drafts[s.slug]?.changed)) return

@@ -16,6 +16,8 @@ will silently do nothing.
 - **Categories in the Shop tab**: a page for each, with their order, names,
   addresses and descriptions. Renaming one moves its products. Needs LodeStar
   0.11.0.
+- The Shop tab offers category pages at the top when they're off, unless the
+  page's file says `categories: false`.
 - `addToCart` can show options as buttons: `choices: 'buttons'`.
 - **Shop tab in `/__tools`.** Sets up a shop without editing any files, adds and
   changes products, marks them sold out, and checks the connection to Foxy: it

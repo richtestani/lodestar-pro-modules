@@ -374,7 +374,8 @@ than 0.8.1.
 
 - **Categories:** give each one a page of its own, like `/shop/shirts`, then set
   their order, names and descriptions. A renamed category takes its products
-  along and keeps its address. Needs LodeStar 0.11.0.
+  along and keeps its address. To turn the pages off, put `categories: false` in
+  the shop page's file. Their addresses stop working. Needs LodeStar 0.11.0.
 
 **How many products?** Up to about 250 is comfortable. The store stays quick well
 past that, but each product is a page to build, and one person keeps the list.
