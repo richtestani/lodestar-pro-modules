@@ -431,8 +431,9 @@ so on the home page it has nothing to sell.
 | `code` | The product's code in Foxy. Its `slug` unless set. No two can match |
 | `cartCategory` | The Foxy category, for shipping and tax rules. It has to exist in Foxy. An item's own `category` is only for showing |
 
-Props on `addToCart`: `label`, `soldOutLabel`, and `quantity: false` to hide the
-quantity box.
+Props on `addToCart`: `label`, `soldOutLabel`, `quantity: false` to hide the
+quantity box, and `choices: 'buttons'` to show each option's choices as buttons
+rather than a list.
 
 ### Signing
 
