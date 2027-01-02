@@ -354,9 +354,10 @@ function catCard(s) {
   return card(h('p', { class: 'sub' }, 'Each has a page of its own. Renaming one moves its products along and keeps its address, so old links still work.'), list,
     h('div', { class: 'cat-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { d.rows.push({ was: '', name: '', slug: '', description: '', count: 0 }); touch(); draw(); list.lastChild.querySelector('input').focus() } }, 'Add a category'), saveBtn))
 }
-// Easy to miss further down, so it's offered at the top too
+// Easy to miss further down, so it's offered at the top too, unless the page's
+// file says `categories: false`
 function catNote() {
-  const off = S.shops.find((s) => s.categories && !s.problem && !s.categories.on && s.categories.list.length > 1)
+  const off = S.shops.find((s) => s.categories && !s.problem && !s.categories.on && !s.categories.declined && s.categories.list.length > 1)
   $('catNote').hidden = !off
   if (off) $('catNote').replaceChildren(h('b', {}, 'Your categories can have pages of their own'),
     h('p', { class: 'sub' }, `Right now they only filter the list. With this on, ${off.categories.list[0].name} gets an address people can link to and search engines can find: /${off.slug}/${off.categories.list[0].slug}`),
