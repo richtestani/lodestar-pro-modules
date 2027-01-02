@@ -372,6 +372,19 @@ than 0.8.1.
   sold out. A photo is made smaller and saved in `src/assets/images/`. In the
   Options box, `Small, Large +$4, XL +$6 (sold out)` is three choices.
 
+- **Categories:** give each one a page of its own, like `/shop/shirts`, then set
+  their order, names and descriptions. A renamed category takes its products
+  along and keeps its address. Needs LodeStar 0.11.0.
+
+**How many products?** Up to about 250 is comfortable. The store stays quick well
+past that, but each product is a page to build, and one person keeps the list.
+
+| Products | |
+|---|---|
+| Up to 250 | A good fit, if prices and stock don't change every day |
+| 250 to 1,000 | Works. Publishing takes longer and the list is long to manage |
+| More, or live stock counts | Use Shopify or WooCommerce |
+
 Saving changes the files in this project only. Nothing is live until you commit
 and publish, and **Undo** takes back a product you added until you commit it. A
 product's web address can't change here. To delete one that's committed, take it
@@ -407,6 +420,7 @@ FOXY_SECRET=the-key-from-foxy
 ```js
 { slug: 'shop', name: 'Shop', view: 'collection',
   indexSections: [{ module: 'collectionGrid' }],
+  categories: true, // a page for each `category`, like /shop/kitchen
   itemSections: [{ module: 'itemHero' }, { module: 'addToCart' }, { module: 'itemDetail' }],
   items: [
     { slug: 'mug', name: 'Mug', price: '$28', image: 'mug.jpg',
